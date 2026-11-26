@@ -128,7 +128,7 @@ if st.session_state.pipeline_running:
                 knowledge_base=knowledge_base,
             )
             draft = pipeline.answer(query_text, ground_truth=ground_truth.strip() or None)
-        # Evaluation is most of the wait (three judge-model calls), so the
+        # Evaluation is most of the wait (four to seven judge-model calls), so the
         # answer is shown as soon as it exists rather than after scoring.
         if run_eval:
             st.subheader("Generated Answer")

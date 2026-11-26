@@ -800,7 +800,7 @@ All settings live in `.env` (start from `.env.example` for CPU-only machines or 
 | `CHROMA_COLLECTION` | `ragscope_corpus` | `VectorStore`: the BioASQ collection |
 | `DOCUMENTS_COLLECTION` | `ragscope_documents` | Your own documents (`--corpus documents`) |
 | `RAGAS_JUDGE_MODEL` | `qwen2.5:7b` | `RAGASRunner` |
-| `RAGAS_TIMEOUT_SECONDS` | `180` | `RAGASRunner`, per judge call |
+| `RAGAS_TIMEOUT_SECONDS` | `180` | `RAGASRunner`, per metric (its 2–3 judge calls, plus queueing) |
 | `TELEMETRY_STORE_DIR` | `./telemetry/store` | `TelemetryLogger` |
 | `EXPERIMENT_RANDOM_SEED` | `42` | Dataset loaders, sampling |
 

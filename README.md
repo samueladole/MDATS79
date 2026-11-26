@@ -352,7 +352,7 @@ Open **Live Monitor**, ask a biomedical question such as *Which protein does emp
 > ⏱️ **What to expect on CPU only.** Measured over 8 benchmark queries with Ollama in a CPU-only container (10 cores of an Apple M5, 8 GB memory):
 >
 > - The answer appears after about **25 s** (median 23 s, range 14–41 s).
-> - The RAGAS scores follow about **100 s** later (median 102 s, range 75–161 s), because the judge makes three model calls per query.
+> - The RAGAS scores follow about **100 s** later (median 102 s, range 75–161 s), because the judge makes seven model calls per query: two each for context relevance and faithfulness, and three for answer correctness. Without a reference answer, as for your own questions, answer correctness is skipped and it makes four.
 > - End to end, a query takes about **2 minutes** (median 121 s).
 >
 > Switch off **Run RAGAS Evaluation** in the sidebar for quick exploration. Older or smaller laptops will be slower. With 8 GB of memory, keeping the generator and judge loaded together is tight: the model server crashed twice in nine queries. Close other memory-heavy applications, or use `GENERATOR_MODELS=qwen2.5:3b` and `DEFAULT_LLM=qwen2.5:3b` so the generator and judge are the same model. The judge then scores its own answers, so treat the scores with more caution.
@@ -542,7 +542,7 @@ The settings most often changed:
 | `DEFAULT_LLM` | The generator selected by default. Must be one of `GENERATOR_MODELS`. |
 | `RAGAS_JUDGE_MODEL` | The model that scores each answer. |
 | `CHROMA_MODE` | `embedded` keeps the index in `CHROMA_PATH` inside the app; `http` connects to a server at `CHROMA_HOST:CHROMA_PORT`. Docker always uses `http`. |
-| `RAGAS_TIMEOUT_SECONDS` | Time allowed per judge call, including time queued behind the other metrics. 180 by default; 600 in the CPU profile. |
+| `RAGAS_TIMEOUT_SECONDS` | Time allowed for each metric, covering its two or three judge calls and any time queued behind the other metrics. 180 by default; 600 in the CPU profile. |
 | `OLLAMA_BASE_URL` | `http://localhost:11434` locally; Docker sets `host.docker.internal` itself. |
 | `RETRIEVAL_STRATEGY`, `TOP_K` | Default retrieval strategy (`dense`, `hybrid`, `graph`) and passages per query. |
 | `EMBEDDING_DEVICE` | `cpu` (default), `mps` (Apple GPU) or `cuda` (NVIDIA GPU). See the note below. |

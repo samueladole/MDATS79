@@ -122,8 +122,9 @@ class Settings(BaseSettings):
     ragas_timeout_seconds: int = Field(
         default=180,
         description=(
-            "Seconds each RAGAS judge call may take, including time queued behind "
-            "the other metrics. 180 is RAGAS's own default; raise it on CPU-only machines."
+            "Seconds each RAGAS metric may take to score a query: its two or three "
+            "judge calls, including time queued behind the other metrics. 180 is "
+            "RAGAS's own default; raise it on CPU-only machines."
         ),
     )
 

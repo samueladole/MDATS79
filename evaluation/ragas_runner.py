@@ -139,9 +139,12 @@ class RAGASRunner:
                 llm=llm,
                 embeddings=self._embeddings,
                 raise_exceptions=True,
-                # The metrics' judge calls are queued on one Ollama server, so
-                # on a CPU the last can wait minutes. RAGAS's 180 s default is
-                # kept unless RAGAS_TIMEOUT_SECONDS raises it.
+                # The three metrics run at once, and their seven judge calls
+                # (two, two and three; four in all without a reference) queue
+                # on one Ollama server, so on a CPU the last metric can wait
+                # minutes. The timeout covers one metric's calls and queueing.
+                # RAGAS's 180 s default is kept unless RAGAS_TIMEOUT_SECONDS
+                # raises it.
                 run_config=RunConfig(timeout=settings.ragas_timeout_seconds),
             )
 
