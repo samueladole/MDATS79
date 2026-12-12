@@ -160,7 +160,7 @@ RAGScope uses **RAGAS ≥ 0.2** via its `EvaluationDataset` API. Each query is w
 
 ### RAGAS Judge Model
 
-The auxiliary LLM used for all RAGAS metric computations is configured by `RAGAS_JUDGE_MODEL` (default: `qwen2.5:7b`).
+The auxiliary LLM used for all RAGAS metric computations is configured by `RAGAS_JUDGE_MODEL`: `qwen2.5:7b` in the research configuration that produced the published results, `qwen2.5:1.5b` in the CPU profile (the built-in default).
 
 **Critical methodological control:** The judge model is held **constant across all four experimental conditions** (Conditions A, B, C, D). This ensures that differences in RAGAS scores between conditions reflect genuine differences in RAG pipeline performance, not differences in judge behaviour.
 

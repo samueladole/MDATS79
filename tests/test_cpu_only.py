@@ -112,7 +112,7 @@ def _judges(monkeypatch, setting, **runner_kwargs) -> dict[str, str]:
     return seen
 
 
-def test_one_judge_scores_everything_by_default(monkeypatch):
+def test_one_judge_scores_everything_when_unset(monkeypatch):
     assert set(_judges(monkeypatch, None).values()) == {"qwen2.5:1.5b"}
 
 

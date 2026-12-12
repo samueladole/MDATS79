@@ -26,6 +26,7 @@
   - [Query Execution Data Flow](#query-execution-data-flow)
 - [Component Reference](#component-reference)
   - [config/settings.py](#configsettingspy)
+  - [config/hardware.py](#confighardwarepy)
   - [pipeline/embeddings.py](#pipelineembeddingspy)
   - [pipeline/vectorstore.py](#pipelinevectorstorepy)
   - [graph/build_graph.py (offline graph builder)](#graphbuild_graphpy-offline-graph-builder)
@@ -115,7 +116,8 @@ ragscope/
 │       └── entrypoint.sh          # Container startup: waits for host Ollama + ChromaDB to be reachable
 │
 ├── config/
-│   └── settings.py                # All settings, read from .env
+│   ├── settings.py                # All settings, read from .env (defaults: CPU profile)
+│   └── hardware.py                # GPU detection: says which settings would use a GPU
 │
 ├── scripts/
 │   ├── fetch_index.py             # Download the prebuilt index instead of running ingestion
@@ -464,7 +466,7 @@ Graph retrieval adds its own timings (`graph_seed_ms`, `graph_traverse_ms`, `gra
 
 **Modules:** `evaluation/ragas_runner.py`, `evaluation/hallucination_score.py`, `evaluation/metrics.py`
 
-**RAGAS metrics** are computed using the `RAGASRunner`, which wraps the RAGAS ≥ 0.2 `EvaluationDataset` API. The auxiliary LLM judge (`settings.ragas_judge_model`, default: `qwen2.5:7b`) is held constant across all four experimental conditions to ensure metric comparability — this is a key methodological control. An evaluation makes seven judge calls: two for context relevance, two for faithfulness and three for answer correctness. `RAGAS_RELEVANCE_JUDGE_MODEL` can give context relevance its own judge, and `RAGAS_MAX_WORKERS` limits how many calls run at once; the CPU profile uses both ([configuration.md](configuration.md#settings)).
+**RAGAS metrics** are computed using the `RAGASRunner`, which wraps the RAGAS ≥ 0.2 `EvaluationDataset` API. The auxiliary LLM judge (`settings.ragas_judge_model`: `qwen2.5:7b` in the research configuration, `qwen2.5:1.5b` by default) is held constant across all four experimental conditions to ensure metric comparability — this is a key methodological control. An evaluation makes seven judge calls: two for context relevance, two for faithfulness and three for answer correctness. `RAGAS_RELEVANCE_JUDGE_MODEL` can give context relevance its own judge, and `RAGAS_MAX_WORKERS` limits how many calls run at once; the CPU profile uses both ([configuration.md](configuration.md#settings)).
 
 The judge LLM is routed through local Ollama via `langchain_ollama.ChatOllama`, rebuilt fresh on every `evaluate()` call rather than cached on the runner. `ChatOllama` opens its async HTTP client once at construction, but `ragas.evaluate()` runs each call inside its own `asyncio.run(...)` (a new event loop every time); a cached client's connections stay bound to whichever loop first used them, so a shared instance across calls fails with `RuntimeError: Event loop is closed` on the second and every subsequent call. Building a new `ChatOllama` per call keeps it bound to the loop that will actually use it.
 
@@ -612,6 +614,21 @@ Graph retrieval (`pipeline/retrieval/graph.py`) is a third path: it matches the 
 | `settings` | `Settings` | Module-level singleton; import this everywhere |
 | `settings.ensure_dirs()` | method | Creates `telemetry_store_dir` and cache dirs if absent |
 | `settings.chroma_url` | property | Derived `http://{host}:{port}` string |
+
+---
+
+### `config/hardware.py`
+
+Detects a GPU and says which settings would use it. It never changes a setting.
+
+| Symbol | Type | Description |
+|---|---|---|
+| `detect_gpu()` | function | Apple silicon, or NVIDIA via `nvidia-smi` or CUDA in PyTorch → `GpuInfo(name, embedding_device)`, else `None`. Cached |
+| `setup_advice(cfg, gpu)` | function | Lines of advice: research configuration and `EMBEDDING_DEVICE` when a GPU is idle, `OLLAMA_NUM_GPU=0` left on, or research models on a CPU |
+| `judge_comparability_warning(cfg)` | function | Warning when either judge is not `qwen2.5:7b`, the published judge |
+| `current_advice()` / `log_setup_advice()` | function | Advice for this machine and `settings`; empty inside Docker. Shown on the dashboard home page and logged by the benchmark runner and ingestion |
+
+`uv run python -m config.hardware` prints the advice.
 
 ---
 
@@ -845,7 +862,7 @@ class Timer:
 | `.evaluate(query, answer, contexts, ground_truth)` | method | Returns `dict` with three RAGAS metric scores |
 | `get_ragas_runner()` | function | Module-level singleton |
 
-**Judge model:** `settings.ragas_judge_model` (default `qwen2.5:7b`); `settings.ragas_relevance_judge_model`, when set, scores context relevance only. Held constant across all four experimental conditions as a methodological control. RAGAS uses `langchain_ollama.ChatOllama` for LLM calls, rebuilt fresh per `evaluate()` call (see Stage 4 above for why — a cached client's async connections break across `ragas.evaluate()`'s per-call event loops). Embeddings for answer correctness use the pipeline's own `all-MiniLM-L6-v2` model via a small `Embeddings` adapter (`_SentenceTransformerEmbeddings`), not `OllamaEmbeddings` against the judge model — `qwen2.5:7b` is a chat model and Ollama's embeddings endpoint rejects it.
+**Judge model:** `settings.ragas_judge_model` (`qwen2.5:7b` in the research configuration, `qwen2.5:1.5b` by default); `settings.ragas_relevance_judge_model`, when it names a different model, scores context relevance only (`llama3.2:3b` by default). Held constant across all four experimental conditions as a methodological control. RAGAS uses `langchain_ollama.ChatOllama` for LLM calls, rebuilt fresh per `evaluate()` call (see Stage 4 above for why — a cached client's async connections break across `ragas.evaluate()`'s per-call event loops). Embeddings for answer correctness use the pipeline's own `all-MiniLM-L6-v2` model via a small `Embeddings` adapter (`_SentenceTransformerEmbeddings`), not `OllamaEmbeddings` against the judge model — `qwen2.5:7b` is a chat model and Ollama's embeddings endpoint rejects it.
 
 ---
 
@@ -952,29 +969,31 @@ Each condition is evaluated against all 200 benchmark queries, producing 800 tot
 
 ## Configuration Reference
 
-All settings live in `.env` (start from `.env.example` for CPU-only machines or `.env.research.example` for the dissertation setup). The defaults below are the code defaults, which match the research configuration. Key values:
+All settings live in `.env`. The code defaults are the CPU profile (`.env.example`), so RAGScope runs on any laptop without a `.env` file. `.env.research.example` sets every value the dissertation setup changes, listed in the Research column (blank where it keeps the default). On a machine with a GPU, `python -m config.hardware` says which settings would use it ([details](configuration.md#configuration-profiles)). Key values:
 
-| Variable | Default | Used by |
-|---|---|---|
-| `OLLAMA_BASE_URL` | `http://host.docker.internal:11434` | All LLM clients, RAGAS runner |
-| `OLLAMA_NUM_GPU` | unset (Ollama decides) | Generator clients and the RAGAS judge; `0` keeps both on the CPU |
-| `GENERATOR_MODELS` | `llama3,mistral` | Generator tags offered in the dashboard |
-| `DEFAULT_LLM` | `llama3` | `RAGPipeline` default; must be in `GENERATOR_MODELS` |
-| `RETRIEVAL_STRATEGY` | `hybrid` | `RAGPipeline` default |
-| `TOP_K` | `5` | Both retrievers |
-| `HYBRID_DENSE_WEIGHT` | `0.6` | `HybridRetriever` RRF |
-| `GRAPH_FUSE_DENSE` | `true` | `GraphRetriever`: fuse with dense retrieval, or graph only |
-| `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | `EmbeddingGenerator`; also backs `RAGASRunner`'s answer-correctness embeddings |
-| `CHROMA_MODE` | `http` | `VectorStore`: `embedded` (in-process, `CHROMA_PATH`) or `http` (server) |
-| `CHROMA_HOST` | `chromadb` | `VectorStore` (http mode) |
-| `CHROMA_COLLECTION` | `ragscope_corpus` | `VectorStore`: the BioASQ collection |
-| `DOCUMENTS_COLLECTION` | `ragscope_documents` | Your own documents (`--corpus documents`) |
-| `RAGAS_JUDGE_MODEL` | `qwen2.5:7b` | `RAGASRunner` |
-| `RAGAS_RELEVANCE_JUDGE_MODEL` | unset (uses `RAGAS_JUDGE_MODEL`) | `RAGASRunner`, context relevance only |
-| `RAGAS_MAX_WORKERS` | unset (RAGAS's 16) | `RAGASRunner`; `1` sends judge calls one at a time |
-| `RAGAS_TIMEOUT_SECONDS` | `180` | `RAGASRunner`, per metric (its 2–3 judge calls, plus queueing) |
-| `TELEMETRY_STORE_DIR` | `./telemetry/store` | `TelemetryLogger` |
-| `EXPERIMENT_RANDOM_SEED` | `42` | Dataset loaders, sampling |
+| Variable | Default (CPU) | Research | Used by |
+|---|---|---|---|
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | | All LLM clients, RAGAS runner (Docker Compose sets `http://host.docker.internal:11434`) |
+| `OLLAMA_TIMEOUT_SECONDS` | `300` | `120` | Each generation request |
+| `OLLAMA_NUM_GPU` | unset (Ollama decides) | | Generator clients and the RAGAS judge; `0` keeps both on the CPU |
+| `GENERATOR_MODELS` | `llama3.2:3b,qwen2.5:1.5b` | `llama3,mistral` | Generator tags offered in the dashboard |
+| `DEFAULT_LLM` | `llama3.2:3b` | `llama3` | `RAGPipeline` default; must be in `GENERATOR_MODELS` |
+| `RETRIEVAL_STRATEGY` | `hybrid` | | `RAGPipeline` default |
+| `TOP_K` | `5` | | Both retrievers |
+| `HYBRID_DENSE_WEIGHT` | `0.6` | | `HybridRetriever` RRF |
+| `GRAPH_FUSE_DENSE` | `true` | | `GraphRetriever`: fuse with dense retrieval, or graph only |
+| `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | | `EmbeddingGenerator`; also backs `RAGASRunner`'s answer-correctness embeddings |
+| `EMBEDDING_DEVICE` | `cpu` | | `EmbeddingGenerator`: `cpu`, `mps` or `cuda` |
+| `CHROMA_MODE` | `embedded` | `http` | `VectorStore`: `embedded` (in-process, `CHROMA_PATH`) or `http` (server) |
+| `CHROMA_HOST` | `localhost` | | `VectorStore` (http mode; Docker Compose sets `chromadb`) |
+| `CHROMA_COLLECTION` | `ragscope_corpus` | | `VectorStore`: the BioASQ collection |
+| `DOCUMENTS_COLLECTION` | `ragscope_documents` | | Your own documents (`--corpus documents`) |
+| `RAGAS_JUDGE_MODEL` | `qwen2.5:1.5b` | `qwen2.5:7b` | `RAGASRunner` |
+| `RAGAS_RELEVANCE_JUDGE_MODEL` | `llama3.2:3b` | `qwen2.5:7b` | `RAGASRunner`, context relevance only; empty means `RAGAS_JUDGE_MODEL` |
+| `RAGAS_MAX_WORKERS` | `1` | `16` | `RAGASRunner`: judge calls at once (16 is RAGAS's own default) |
+| `RAGAS_TIMEOUT_SECONDS` | `600` | `180` | `RAGASRunner`, per metric (its 2–3 judge calls, plus queueing) |
+| `TELEMETRY_STORE_DIR` | `./telemetry/store` | | `TelemetryLogger` |
+| `EXPERIMENT_RANDOM_SEED` | `42` | | Dataset loaders, sampling |
 
 ---
 

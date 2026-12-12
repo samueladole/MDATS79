@@ -92,6 +92,8 @@ Open **Live Monitor**, ask a biomedical question such as *Which protein does emp
 
 **What to expect on a CPU.** On 10 CPU cores with 8 GB of memory, an answer appears after about 16 s and its scores about 50 s later, so a fully scored query takes about a minute. With 8 GB, the models only just fit; 16 GB is comfortable. Switch off **Run RAGAS Evaluation** in the sidebar for quicker exploration. [docs/configuration.md](docs/configuration.md#performance-on-a-cpu) gives the measurements in full.
 
+**On a machine with a GPU.** RAGScope still starts with these CPU settings. Run `uv run python -m config.hardware` to see which settings would use the GPU; the dashboard home page shows the same advice.
+
 To run with Docker instead, or to build the index from the dataset rather than download it, see [docs/installation.md](docs/installation.md).
 
 ## Reproducing the published results

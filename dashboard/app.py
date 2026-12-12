@@ -81,6 +81,11 @@ with st.sidebar:
 def render_home() -> None:
     st.title(":material/monitoring: RAGScope")
     st.subheader("Real-Time Observability and Evaluation Platform for RAG Systems")
+    # GPU present but CPU settings in use (or the reverse): say what to set.
+    from config.hardware import current_advice
+
+    for line in current_advice():
+        st.info(line, icon=":material/memory:")
     st.markdown(
         """
         Navigate using the **sidebar pages** to access:

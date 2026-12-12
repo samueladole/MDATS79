@@ -38,6 +38,8 @@ import pandas as pd
 import typer
 from loguru import logger
 
+from config.hardware import judge_comparability_warning, log_setup_advice
+from config.settings import settings
 from evaluation.benchmark import load_benchmark, run_benchmark
 from pipeline.rag import RAGPipeline
 
@@ -82,6 +84,10 @@ def main(
     """Run the 2×2 factorial RAG benchmark experiment."""
     logger.remove()
     logger.add(sys.stderr, level="INFO", format="{time:HH:mm:ss} | {level:<8} | {message}")
+
+    log_setup_advice()
+    if warning := judge_comparability_warning(settings):
+        logger.warning(warning)
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 

@@ -760,6 +760,10 @@ def main(
         colorize=True,
     )
 
+    from config.hardware import log_setup_advice
+
+    log_setup_advice()
+
     ingest_corpus(
         corpus=corpus,
         chunk_size=chunk_size,

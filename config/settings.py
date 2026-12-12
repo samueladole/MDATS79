@@ -4,6 +4,11 @@ RAGScope — Centralised Configuration
 All configuration is read from environment variables (or a .env file).
 Every module imports from here; nothing reads os.environ directly.
 
+The defaults are the CPU profile (.env.example): small models and an embedded
+vector store, so RAGScope runs on a laptop even without a .env file. The
+research configuration (.env.research.example) sets every value it needs
+explicitly. config/hardware.py says what to change when a GPU is present.
+
 Usage
 -----
     from config.settings import settings
@@ -40,11 +45,11 @@ class Settings(BaseSettings):
 
     # ── Ollama ─────────────────────────────────────────────────────────────────
     ollama_base_url: str = Field(
-        default="http://host.docker.internal:11434",
-        description="Base URL for the Ollama inference server.",
+        default="http://localhost:11434",
+        description="Base URL for the Ollama inference server (Docker sets host.docker.internal).",
     )
     ollama_timeout_seconds: int = Field(
-        default=120,
+        default=300,
         description="Seconds to wait for a single LLM generation response.",
     )
     ollama_num_gpu: int | None = Field(
@@ -56,22 +61,22 @@ class Settings(BaseSettings):
         ),
     )
     default_llm: str = Field(
-        default="llama3",
+        default="llama3.2:3b",
         description="Default generator model for interactive queries. Must be in GENERATOR_MODELS.",
     )
     generator_models: str = Field(
-        default="llama3,mistral",
+        default="llama3.2:3b,qwen2.5:1.5b",
         description=(
             "Comma-separated Ollama model tags offered as generators in the dashboard. "
-            "llama3 and mistral are the dissertation models; any other tag "
-            "(e.g. llama3.2:3b) works with the generic prompt."
+            "llama3 and mistral (the dissertation models) use their own chat "
+            "templates; any other tag works with the generic prompt."
         ),
     )
 
     # ── Retrieval ──────────────────────────────────────────────────────────────
     retrieval_strategy: str = Field(
         default="hybrid",
-        description="Retrieval strategy: 'dense' or 'hybrid'.",
+        description="Retrieval strategy: 'dense', 'hybrid' or 'graph'.",
     )
     top_k: int = Field(
         default=5,
@@ -94,7 +99,7 @@ class Settings(BaseSettings):
 
     # ── ChromaDB ───────────────────────────────────────────────────────────────
     chroma_mode: str = Field(
-        default="http",
+        default="embedded",
         description=(
             "'embedded' runs ChromaDB inside the application, storing the index "
             "under CHROMA_PATH, so no database server is needed. 'http' connects "
@@ -119,16 +124,17 @@ class Settings(BaseSettings):
 
     # ── RAGAS ──────────────────────────────────────────────────────────────────
     ragas_judge_model: str = Field(
-        default="qwen2.5:7b",
+        default="qwen2.5:1.5b",
         description="LLM used as the RAGAS judge for metric computation.",
     )
     ragas_relevance_judge_model: str | None = Field(
-        default=None,
+        default="llama3.2:3b",
         description=(
             "Judge for context relevance only, which compares the question with "
-            "the passages and never sees the answer. Unset uses RAGAS_JUDGE_MODEL. "
-            "The CPU profile sets it because the 1.5B judge rates nearly all "
-            "passages as relevant."
+            "the passages and never sees the answer. Empty, or the same model as "
+            "RAGAS_JUDGE_MODEL, lets one judge score everything, as in the research "
+            "configuration. The CPU default is llama3.2:3b because the 1.5B judge "
+            "rates nearly all passages as relevant."
         ),
     )
     ragas_judge_temperature: float = Field(
@@ -137,21 +143,21 @@ class Settings(BaseSettings):
     )
     ragas_max_tokens: int = Field(default=2048)
     ragas_timeout_seconds: int = Field(
-        default=180,
+        default=600,
         description=(
             "Seconds each RAGAS metric may take to score a query: its two or three "
-            "judge calls, including time queued behind the other metrics. 180 is "
-            "RAGAS's own default; raise it on CPU-only machines."
+            "judge calls, including time queued behind the other metrics. 600 suits "
+            "a CPU; the research configuration uses RAGAS's own default, 180."
         ),
     )
 
     ragas_max_workers: int | None = Field(
-        default=None,
+        default=1,
         description=(
-            "Judge calls RAGAS may run at once. Unset keeps RAGAS's default (16). "
-            "The CPU profile sets 1: with a separate relevance judge, concurrent "
-            "calls run two models on the CPU at the same time, which was slower "
-            "(82 s against 48 s per query) and used more memory."
+            "Judge calls RAGAS may run at once. The CPU default is 1: with a "
+            "separate relevance judge, concurrent calls run two models on the CPU "
+            "at the same time, which was slower (82 s against 48 s per query) and "
+            "used more memory. The research configuration uses RAGAS's default, 16."
         ),
     )
 
@@ -184,7 +190,7 @@ class Settings(BaseSettings):
     )
 
     # ── Logging ────────────────────────────────────────────────────────────────
-    log_level: str = Field(default="DEBUG", description="Logging level: DEBUG, INFO, WARNING, ERROR, CRITICAL")
+    log_level: str = Field(default="INFO", description="Logging level: DEBUG, INFO, WARNING, ERROR, CRITICAL")
     log_format: str = Field(
         default="{time:YYYY-MM-DD HH:mm:ss} | {level:<8} | {name}:{line} — {message}"
     )

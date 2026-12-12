@@ -21,6 +21,10 @@ Two starting points ship with the repository:
 
 The research configuration's models need about 14 GB of disk and are practical only with a GPU or Apple silicon. The published results were produced on an Apple M5 MacBook Pro (16 GB) with Ollama running the models on its integrated GPU.
 
+RAGScope's built-in defaults are the `.env.example` values, so it runs the CPU profile even without a `.env` file. `.env.research.example` sets every value the research configuration depends on, so keep those lines when you edit it.
+
+**GPU detection.** On a machine with a GPU, run `uv run python -m config.hardware` to see which settings would use it. The dashboard home page, the benchmark runner and ingestion show the same advice when they start. It detects Apple silicon, and NVIDIA GPUs through `nvidia-smi`, and it never changes a setting. Inside Docker it stays silent, because it would see the container rather than the host. The benchmark runner also warns when the judge is not `qwen2.5:7b`, because scores from another judge are not directly comparable with the published results.
+
 ## Settings
 
 The settings most often changed:
@@ -30,9 +34,9 @@ The settings most often changed:
 | `GENERATOR_MODELS` | Comma-separated Ollama model tags offered in the dashboard. `llama3` and `mistral` use their own chat templates, as in the experiments; any other tag uses a generic prompt. |
 | `DEFAULT_LLM` | The generator selected by default. Must be one of `GENERATOR_MODELS`. |
 | `RAGAS_JUDGE_MODEL` | The model that scores each answer. |
-| `RAGAS_RELEVANCE_JUDGE_MODEL` | A different model for context relevance only, which compares the question with the passages and never sees the answer. Unset, `RAGAS_JUDGE_MODEL` scores everything, as in the research configuration. The CPU profile sets `llama3.2:3b`, because the 1.5B judge rates almost every passage as relevant. |
-| `RAGAS_TIMEOUT_SECONDS` | Time allowed for each metric, covering its two or three judge calls and any time queued behind the other metrics. 180 by default; 600 in the CPU profile. |
-| `RAGAS_MAX_WORKERS` | Judge calls RAGAS may run at once. Unset keeps RAGAS's default (16). The CPU profile sets 1, because two judge models running at once on a CPU were slower and used more memory. |
+| `RAGAS_RELEVANCE_JUDGE_MODEL` | A different model for context relevance only, which compares the question with the passages and never sees the answer. Empty, or the same model as `RAGAS_JUDGE_MODEL`, means one judge scores everything, as in the research configuration. The default is `llama3.2:3b`, because the 1.5B judge rates almost every passage as relevant. |
+| `RAGAS_TIMEOUT_SECONDS` | Time allowed for each metric, covering its two or three judge calls and any time queued behind the other metrics. 600 by default (the CPU profile); the research configuration sets 180, RAGAS's own default. |
+| `RAGAS_MAX_WORKERS` | Judge calls RAGAS may run at once. 1 by default (the CPU profile), because two judge models running at once on a CPU were slower and used more memory. The research configuration sets 16, RAGAS's own default. |
 | `OLLAMA_NUM_GPU` | Unset by default, so Ollama decides where models run. `0` keeps the generator and the judge on the CPU, to measure CPU-only speed on a machine that has a GPU. |
 | `OLLAMA_BASE_URL` | `http://localhost:11434` locally; Docker sets `host.docker.internal` itself. |
 | `CHROMA_MODE` | `embedded` keeps the index in `CHROMA_PATH` inside the app; `http` connects to a server at `CHROMA_HOST:CHROMA_PORT`. Docker always uses `http`. |
@@ -55,7 +59,7 @@ Measured over 20 benchmark queries with Ollama in a CPU-only container (10 cores
 
 Switch off **Run RAGAS Evaluation** in the dashboard sidebar for quick exploration. Older or slower laptops will take longer.
 
-**Memory.** With 16 GB (the same 20 queries on the M5 itself, every model on the CPU), all 60 scores arrived and no model was stopped; a query took a median of 69 s. With 8 GB, the generator and both judges only just fit: in 20 queries the system stopped a model three times for lack of memory. RAGScope retries, so every answer still arrived, but 2 of the 60 scores (both context relevance) were lost. Close other memory-heavy applications. For the lightest setup, leave `RAGAS_RELEVANCE_JUDGE_MODEL` empty so one 1.5B judge scores everything: a query then takes about 47 s and nothing was lost in testing, but that judge rates almost every passage as relevant, so context relevance and hallucination risk stop being informative.
+**Memory.** With 16 GB (the same 20 queries on the M5 itself, every model on the CPU), all 60 scores arrived and no model was stopped; a query took a median of 69 s. With 8 GB, the generator and both judges only just fit: in 20 queries the system stopped a model three times for lack of memory. RAGScope retries, so every answer still arrived, but 2 of the 60 scores (both context relevance) were lost. Close other memory-heavy applications. For the lightest setup, set `RAGAS_RELEVANCE_JUDGE_MODEL=` with nothing after it, so one 1.5B judge scores everything: a query then takes about 47 s and nothing was lost in testing, but that judge rates almost every passage as relevant, so context relevance and hallucination risk stop being informative.
 
 ## Changing models
 
