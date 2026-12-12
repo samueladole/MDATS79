@@ -1,0 +1,182 @@
+[
+ {
+  "query_id": "4335",
+  "seconds": 0.26,
+  "prompt_tokens": 1753,
+  "completion_tokens": 8,
+  "prompt_s": 0.03,
+  "decode_s": 0.21,
+  "answer": "The hypopharyngeal glands"
+ },
+ {
+  "query_id": "4014",
+  "seconds": 14.15,
+  "prompt_tokens": 1764,
+  "completion_tokens": 61,
+  "prompt_s": 12.29,
+  "decode_s": 1.84,
+  "answer": "Tryptase, N-methyl histamine (N-MH), Leukotriene (LT)E4, and 11\u03b2-prostaglandin (PG) F2\u03b1 or 2,3-dinor-11\u03b2-PGF2\u03b1 (BPG)."
+ },
+ {
+  "query_id": "750",
+  "seconds": 14.23,
+  "prompt_tokens": 1942,
+  "completion_tokens": 7,
+  "prompt_s": 13.92,
+  "decode_s": 0.29,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "942",
+  "seconds": 12.92,
+  "prompt_tokens": 1714,
+  "completion_tokens": 27,
+  "prompt_s": 12.11,
+  "decode_s": 0.79,
+  "answer": "Nothobranchius furzeri can be used as a model system for drug validation and comparative genomics of aging."
+ },
+ {
+  "query_id": "2604",
+  "seconds": 12.75,
+  "prompt_tokens": 1493,
+  "completion_tokens": 92,
+  "prompt_s": 9.91,
+  "decode_s": 2.82,
+  "answer": "The use of lithium during pregnancy is associated with an increased risk of congenital heart disease, especially Ebstein's anomaly. However, the relative risk for Ebstein's anomaly among children exposed to lithium in utero is estimated to be 400 in the 1970s, but more recent studies show a lower risk. No women who took lithium during pregnancy were found among four case-control studies of Ebstein's anomaly involving affected children."
+ },
+ {
+  "query_id": "135",
+  "seconds": 24.83,
+  "prompt_tokens": 1909,
+  "completion_tokens": 26,
+  "prompt_s": 23.63,
+  "decode_s": 1.15,
+  "answer": "Ataxia, hypomyelination, hypodontia, and hypogonadotropic hypogonadism."
+ },
+ {
+  "query_id": "979",
+  "seconds": 16.74,
+  "prompt_tokens": 2145,
+  "completion_tokens": 7,
+  "prompt_s": 16.35,
+  "decode_s": 0.35,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "551",
+  "seconds": 16.17,
+  "prompt_tokens": 2007,
+  "completion_tokens": 7,
+  "prompt_s": 15.94,
+  "decode_s": 0.19,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "3624",
+  "seconds": 11.25,
+  "prompt_tokens": 1619,
+  "completion_tokens": 7,
+  "prompt_s": 11.03,
+  "decode_s": 0.18,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "1322",
+  "seconds": 9.66,
+  "prompt_tokens": 1294,
+  "completion_tokens": 20,
+  "prompt_s": 9.04,
+  "decode_s": 0.58,
+  "answer": "Hunter disease or mucopolysaccharidosis II is an X-linked recessive disorder."
+ },
+ {
+  "query_id": "2211",
+  "seconds": 12.99,
+  "prompt_tokens": 1835,
+  "completion_tokens": 7,
+  "prompt_s": 12.78,
+  "decode_s": 0.19,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "1673",
+  "seconds": 16.97,
+  "prompt_tokens": 2233,
+  "completion_tokens": 25,
+  "prompt_s": 16.17,
+  "decode_s": 0.76,
+  "answer": "miR-181, miR-1, miR-107, miR-23"
+ },
+ {
+  "query_id": "3886",
+  "seconds": 7.36,
+  "prompt_tokens": 1149,
+  "completion_tokens": 7,
+  "prompt_s": 7.17,
+  "decode_s": 0.17,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "3298",
+  "seconds": 13.9,
+  "prompt_tokens": 1956,
+  "completion_tokens": 7,
+  "prompt_s": 13.67,
+  "decode_s": 0.2,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "4575",
+  "seconds": 13.36,
+  "prompt_tokens": 1786,
+  "completion_tokens": 36,
+  "prompt_s": 12.25,
+  "decode_s": 1.08,
+  "answer": "Chromones are a class of chemical compounds characterised by the presence of the structure 5:6 benz-1:4-pyrone in their chemical make-up."
+ },
+ {
+  "query_id": "4175",
+  "seconds": 11.82,
+  "prompt_tokens": 1606,
+  "completion_tokens": 35,
+  "prompt_s": 10.76,
+  "decode_s": 1.03,
+  "answer": "vedolizumab, siltuximab, ramucirumab, pembrolizumab, nivolumab, blinatumomab"
+ },
+ {
+  "query_id": "3072",
+  "seconds": 8.18,
+  "prompt_tokens": 1260,
+  "completion_tokens": 5,
+  "prompt_s": 8.04,
+  "decode_s": 0.12,
+  "answer": "Ex527"
+ },
+ {
+  "query_id": "4",
+  "seconds": 7.36,
+  "prompt_tokens": 1123,
+  "completion_tokens": 7,
+  "prompt_s": 7.17,
+  "decode_s": 0.17,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "2000",
+  "seconds": 10.66,
+  "prompt_tokens": 1513,
+  "completion_tokens": 7,
+  "prompt_s": 10.37,
+  "decode_s": 0.26,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "716",
+  "seconds": 7.9,
+  "prompt_tokens": 1198,
+  "completion_tokens": 7,
+  "prompt_s": 7.69,
+  "decode_s": 0.17,
+  "answer": "Not found in provided context."
+ }
+]

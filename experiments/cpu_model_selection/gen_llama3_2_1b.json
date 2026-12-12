@@ -1,0 +1,182 @@
+[
+ {
+  "query_id": "4335",
+  "seconds": 0.53,
+  "prompt_tokens": 1737,
+  "completion_tokens": 26,
+  "prompt_s": 0.02,
+  "decode_s": 0.49,
+  "answer": "Based on the provided context, the glands in the bee that secrete royal jelly are the hypopharyngeal glands."
+ },
+ {
+  "query_id": "4014",
+  "seconds": 5.35,
+  "prompt_tokens": 1746,
+  "completion_tokens": 103,
+  "prompt_s": 3.27,
+  "decode_s": 2.06,
+  "answer": "Based on the provided context, the mediators released from mast cells are:\n\n1. Serum tryptase\n2. Urinary N-methyl histamine (N-MH)\n3. Leukotriene (LT)E4\n4. 11\u03b2-prostaglandin (PG) F2\u03b1 or 2,3-dinor-11\u03b2-PGF2\u03b1 (BPG)\n\nThese mediators are mentioned in the context as being released from mast cells in response to activation."
+ },
+ {
+  "query_id": "750",
+  "seconds": 4.93,
+  "prompt_tokens": 1913,
+  "completion_tokens": 59,
+  "prompt_s": 3.72,
+  "decode_s": 1.19,
+  "answer": "Based on the provided context, the usefulness of ultraconserved elements in phylogeny is not explicitly stated. However, the context does mention that ultraconserved elements have been found in both vertebrate and invertebrate genomes, suggesting that they may be useful for phylogenetic analysis."
+ },
+ {
+  "query_id": "942",
+  "seconds": 3.93,
+  "prompt_tokens": 1698,
+  "completion_tokens": 33,
+  "prompt_s": 3.28,
+  "decode_s": 0.64,
+  "answer": "Based on the provided context, Nothobranchius furzeri can be used as a model system for drug validation and comparative genomics of aging."
+ },
+ {
+  "query_id": "2604",
+  "seconds": 3.1,
+  "prompt_tokens": 1446,
+  "completion_tokens": 25,
+  "prompt_s": 2.61,
+  "decode_s": 0.46,
+  "answer": "Based on the provided context, the link between lithium use during pregnancy and Ebstein anomaly is not found in the evidence."
+ },
+ {
+  "query_id": "135",
+  "seconds": 6.51,
+  "prompt_tokens": 1893,
+  "completion_tokens": 139,
+  "prompt_s": 3.66,
+  "decode_s": 2.83,
+  "answer": "Based on the provided context, the symptoms of 4H leukodystrophy are not explicitly listed. However, the context mentions the following symptoms of POLR3-related leukodystrophy:\n\n* Neurologic dysfunction (typically motor dysfunction)\n* Delayed dentition\n* Hypogonadotropic hypogonadism\n* Central hypomyelination\n* Hypodontia\n* Ocular abnormality (myopia)\n* Age of onset in early childhood\n* Later-onset cases have also been reported\n\nIt is not clear if these symptoms are specific to 4H leukodystrophy or if they are also present in POLR3-related leukodystrophy."
+ },
+ {
+  "query_id": "979",
+  "seconds": 4.4,
+  "prompt_tokens": 2046,
+  "completion_tokens": 14,
+  "prompt_s": 4.11,
+  "decode_s": 0.27,
+  "answer": "Oprozomib is not found in the provided context."
+ },
+ {
+  "query_id": "551",
+  "seconds": 4.42,
+  "prompt_tokens": 1969,
+  "completion_tokens": 28,
+  "prompt_s": 3.84,
+  "decode_s": 0.56,
+  "answer": "Based on the provided context, Tasimelteon is bound by the calcitonin gene-related peptide (CGRP) receptor."
+ },
+ {
+  "query_id": "3624",
+  "seconds": 3.95,
+  "prompt_tokens": 1577,
+  "completion_tokens": 50,
+  "prompt_s": 2.94,
+  "decode_s": 0.99,
+  "answer": "Based on the provided context, the molecule AZD8601 is not explicitly mentioned. However, the context does mention a compound called 6-(p-hydroxyphenylazo)-uracil, which is a known antimicrobial drug."
+ },
+ {
+  "query_id": "1322",
+  "seconds": 2.81,
+  "prompt_tokens": 1281,
+  "completion_tokens": 28,
+  "prompt_s": 2.27,
+  "decode_s": 0.52,
+  "answer": "Based on the provided context, the inheritance pattern of Hunter disease or mucopolysaccharidosis II is X-linked recessive."
+ },
+ {
+  "query_id": "2211",
+  "seconds": 4.87,
+  "prompt_tokens": 1762,
+  "completion_tokens": 75,
+  "prompt_s": 3.36,
+  "decode_s": 1.5,
+  "answer": "Based on the provided context, the active ingredients of the Stribild polypill are:\n\n1. Aspirin (acetylsalicylic acid)\n2. Ramipril\n3. Simvastatin\n4. Atenolol\n5. Hydrochlorothiazide (HCT)\n\nThese are the active ingredients mentioned in the context."
+ },
+ {
+  "query_id": "1673",
+  "seconds": 15.43,
+  "prompt_tokens": 2132,
+  "completion_tokens": 512,
+  "prompt_s": 4.29,
+  "decode_s": 11.12,
+  "answer": "Based on the provided context, the following microRNAs are involved in exercise adaptation:\n\n1. miR-181\n2. miR-1\n3. miR-107\n4. miR-23\n5. miR-20a\n6. miR-21\n7. miR-146a\n8. miR-221\n9. miR-1323\n10. miR-133\n11. miR-133a\n12. miR-210\n13. miR-328\n14. miR-423-5p\n15. miR-423-3p\n16. miR-423-5p\n17. miR-423-3p\n18. miR-423-5p\n19. miR-423-3p\n20. miR-423-5p\n21. miR-423-3p\n22. miR-423-5p\n23. miR-423-3p\n24. miR-423-5p\n25. miR-423-3p\n26. miR-423-5p\n27. miR-423-3p\n28. miR-423-5p\n29. miR-423-3p\n30. miR-423-5p\n31. miR-423-3p\n32. miR-423-5p\n33. miR-423-3p\n34. miR-423-5p\n35. miR-423-3p\n36. miR-423-5p\n37. miR-423-3p\n38. miR-423-5p\n39. miR-423-3p\n40. miR-423-5p\n41. miR-423-3p\n42. miR-423-5p\n43. miR-423-3p\n44. miR-423-5p\n45. miR-423-3p\n46. miR-423-5p\n47. miR-423-3p\n48. miR-423-5p\n49. miR-423-3p\n50. miR-423-5p\n51. miR-423-3p\n52. miR-423-5p\n53. miR-423-3p"
+ },
+ {
+  "query_id": "3886",
+  "seconds": 2.29,
+  "prompt_tokens": 1138,
+  "completion_tokens": 18,
+  "prompt_s": 1.95,
+  "decode_s": 0.32,
+  "answer": "The mode of administration of AZD8601 is not found in the provided context."
+ },
+ {
+  "query_id": "3298",
+  "seconds": 4.14,
+  "prompt_tokens": 1924,
+  "completion_tokens": 18,
+  "prompt_s": 3.77,
+  "decode_s": 0.35,
+  "answer": "The target of the drug remdesivir is not found in the provided context."
+ },
+ {
+  "query_id": "4575",
+  "seconds": 4.19,
+  "prompt_tokens": 1771,
+  "completion_tokens": 40,
+  "prompt_s": 3.38,
+  "decode_s": 0.79,
+  "answer": "Based on the provided context, chromones are a class of chemical compounds characterized by the presence of the structure 5:6 benz-1:4-pyrone in their chemical make-up."
+ },
+ {
+  "query_id": "4175",
+  "seconds": 11.65,
+  "prompt_tokens": 1551,
+  "completion_tokens": 436,
+  "prompt_s": 2.87,
+  "decode_s": 8.76,
+  "answer": "Based on the provided context, the following recombinant antibody therapeutics were granted marketing approval in 2014:\n\n1. vedolizumab\n2. siltuximab\n3. ramucirumab\n4. pembrolizumab\n5. nivolumab\n6. blinatumomab\n7. secukinumab\n8. evolocumab\n9. mepolizumab\n10. dinutuximab\n11. nivolumab\n12. blinatumomab\n13. necitumumab\n14. reslizumab\n15. ixekizumab\n16. ocrelizumab\n17. obiltoxaximab\n18. brodalumab\n19. bimagrumab\n20. bococizumab\n21. MABp1\n22. gevokizumab\n23. dupilumab\n24. sirukumab\n25. sarilumab\n26. tildrakizumab\n27. guselkumab\n28. epratuzumab\n29. sirukumab\n30. sarilumab\n31. tildrakizumab\n32. guselkumab\n33. epratuzumab\n34. combination of actoxumab + bezlotoxumab\n35. romosozumab\n36. racotumomab\n37. clivatuzumab tetraxetan\n38. lambrolizumab\n39. nivolumab\n40. blinatumomab\n41. necitumumab\n42. lambrolizumab\n43. bimagrumab\n44. daratumumab\n45. obinutuzumab\n46. ofatumumab\n47. lambrolizumab\n48. bimagrumab\n49. daratumumab\n\nThe answer is not found in the provided context."
+ },
+ {
+  "query_id": "3072",
+  "seconds": 3.69,
+  "prompt_tokens": 1241,
+  "completion_tokens": 80,
+  "prompt_s": 2.17,
+  "decode_s": 1.5,
+  "answer": "Based on the provided context, the following sirtuin inhibitors are mentioned:\n\n1. Ex527\n2. Niraparib\n3. Olaparib\n4. Rucaparib\n5. Talazoparib\n6. Veliparib\n7. PJ34\n8. XAV939\n\nThese are the sirtuin inhibitors mentioned in the context."
+ },
+ {
+  "query_id": "4",
+  "seconds": 2.34,
+  "prompt_tokens": 1117,
+  "completion_tokens": 17,
+  "prompt_s": 2.02,
+  "decode_s": 0.3,
+  "answer": "Based on the provided context, the answer is:\n\nNot found in provided context."
+ },
+ {
+  "query_id": "2000",
+  "seconds": 5.43,
+  "prompt_tokens": 1496,
+  "completion_tokens": 136,
+  "prompt_s": 2.73,
+  "decode_s": 2.68,
+  "answer": "Based on the provided context, the following metalloenzyme inhibitors are mentioned:\n\n1. Hydroxamic acid\n2. Carboxylate\n3. Hydroxypyridinonate\n4. Thiol\n5. N-hydroxyurea\n6. 8-hydroxyquinoline\n7. Zinc\n8. Heme iron\n9. Non-heme iron\n10. Nitrogen donor compounds (2,2'-dipyridylamine and triazacyclononane)\n11. Phosphonoformate trisodium salt (Foscarnet)\n\nThese are the metalloenzyme inhibitors mentioned in the provided context."
+ },
+ {
+  "query_id": "716",
+  "seconds": 2.7,
+  "prompt_tokens": 1184,
+  "completion_tokens": 30,
+  "prompt_s": 2.1,
+  "decode_s": 0.58,
+  "answer": "The result of the interaction between TSC1 and PLK1 is that PLK1 targets its co-activator Bora for degradation."
+ }
+]

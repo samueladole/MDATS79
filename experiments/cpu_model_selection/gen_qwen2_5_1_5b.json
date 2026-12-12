@@ -1,0 +1,182 @@
+[
+ {
+  "query_id": "4335",
+  "seconds": 0.53,
+  "prompt_tokens": 1753,
+  "completion_tokens": 32,
+  "prompt_s": 0.02,
+  "decode_s": 0.5,
+  "answer": "The glands that secrete royal jelly in the honeybee Apis mellifera are the hypopharyngeal glands and the mandibular glands."
+ },
+ {
+  "query_id": "4014",
+  "seconds": 7.24,
+  "prompt_tokens": 1764,
+  "completion_tokens": 76,
+  "prompt_s": 5.99,
+  "decode_s": 1.22,
+  "answer": "The mediators released from mast cells include:\n\n- Serum tryptase\n- Urinary N-methyl histamine (N-MH)\n- Leukotriene (LT)E4\n- 11\u03b2-prostaglandin (PG) F2\u03b1 or 2,3-dinor-11\u03b2-PGF2\u03b1 (BPG)"
+ },
+ {
+  "query_id": "750",
+  "seconds": 10.03,
+  "prompt_tokens": 1942,
+  "completion_tokens": 192,
+  "prompt_s": 6.82,
+  "decode_s": 3.19,
+  "answer": "The usefulness of ultraconserved elements (UCEs) in phylogeny is highlighted by their ability to provide high-quality phylogenetic resolution. Specifically, the study found that CNEEs, a new type of noncoding marker, were less variable than bioinformatically derived UCEs or introns and exhibited a slower approach to branch resolution as determined by phylogenomic subsampling. The quality of CNEE alignments was superior to those of the other markers, with fewer gaps and missing species. Phylogenetic resolution using coalescent approaches was comparable among the three marker types, with most nodes being fully and congruently resolved. This suggests that CNEEs offer promising opportunities for phylogenomic analysis, yielding phylogenetic resolution as high as for UCEs and introns but with fewer gaps, less ambiguity in alignments, and with patterns of nucleotide substitution more consistent with the assumptions of commonly used methods of phylogenetic analysis."
+ },
+ {
+  "query_id": "942",
+  "seconds": 6.2,
+  "prompt_tokens": 1714,
+  "completion_tokens": 24,
+  "prompt_s": 5.81,
+  "decode_s": 0.37,
+  "answer": "Nothobranchius furzeri can be used as a model system for drug validation and experimental evolution."
+ },
+ {
+  "query_id": "2604",
+  "seconds": 6.38,
+  "prompt_tokens": 1493,
+  "completion_tokens": 85,
+  "prompt_s": 5.03,
+  "decode_s": 1.33,
+  "answer": "The link between lithium use during pregnancy and Ebstein anomaly is that there was a strong association suggested in the 1970s, but more recent controlled epidemiologic studies have consistently shown a lower risk. No women who took lithium during pregnancy were found among the four case-control studies of Ebstein's anomaly involving 25, 34, 59, and 89 affected children, respectively."
+ },
+ {
+  "query_id": "135",
+  "seconds": 9.25,
+  "prompt_tokens": 1909,
+  "completion_tokens": 160,
+  "prompt_s": 6.59,
+  "decode_s": 2.64,
+  "answer": "Symptoms of 4H leukodystrophy include:\n- Neurologic dysfunction, typically dominated by motor dysfunction (progressive cerebellar dysfunction, and to a lesser extent extrapyramidal [i.e., dystonia], pyramidal [i.e., spasticity] and cognitive dysfunctions).\n- Abnormal dentition (delayed dentition, hypodontia, oligodontia, and abnormally placed or shaped teeth).\n- Endocrine abnormalities such as short stature (in ~50% of individuals) with or without growth hormone deficiency, and more commonly, hypogonadotropic hypogonadism manifesting as delayed, arrested, or absent puberty.\n- Ocular abnormality in the form of myopia, typically progressing over several years and becoming severe."
+ },
+ {
+  "query_id": "979",
+  "seconds": 7.77,
+  "prompt_tokens": 2145,
+  "completion_tokens": 7,
+  "prompt_s": 7.64,
+  "decode_s": 0.1,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "551",
+  "seconds": 7.18,
+  "prompt_tokens": 2007,
+  "completion_tokens": 7,
+  "prompt_s": 7.06,
+  "decode_s": 0.1,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "3624",
+  "seconds": 5.56,
+  "prompt_tokens": 1619,
+  "completion_tokens": 7,
+  "prompt_s": 5.44,
+  "decode_s": 0.1,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "1322",
+  "seconds": 4.5,
+  "prompt_tokens": 1294,
+  "completion_tokens": 22,
+  "prompt_s": 4.15,
+  "decode_s": 0.33,
+  "answer": "The inheritance pattern of Hunter disease or mucopolysaccharidosis II is X-linked recessive."
+ },
+ {
+  "query_id": "2211",
+  "seconds": 6.4,
+  "prompt_tokens": 1835,
+  "completion_tokens": 7,
+  "prompt_s": 6.28,
+  "decode_s": 0.1,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "1673",
+  "seconds": 8.75,
+  "prompt_tokens": 2233,
+  "completion_tokens": 39,
+  "prompt_s": 8.08,
+  "decode_s": 0.64,
+  "answer": "miR-1, miR-133, miR-181, miR-23, and miR-107 are involved in exercise adaptation."
+ },
+ {
+  "query_id": "3886",
+  "seconds": 3.63,
+  "prompt_tokens": 1149,
+  "completion_tokens": 7,
+  "prompt_s": 3.52,
+  "decode_s": 0.09,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "3298",
+  "seconds": 6.97,
+  "prompt_tokens": 1956,
+  "completion_tokens": 7,
+  "prompt_s": 6.85,
+  "decode_s": 0.1,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "4575",
+  "seconds": 6.77,
+  "prompt_tokens": 1786,
+  "completion_tokens": 34,
+  "prompt_s": 6.21,
+  "decode_s": 0.54,
+  "answer": "Chromones are a class of chemical compounds characterized by the presence of the structure 5:6 benz-1:4-pyrone in their chemical makeup."
+ },
+ {
+  "query_id": "4175",
+  "seconds": 6.32,
+  "prompt_tokens": 1606,
+  "completion_tokens": 55,
+  "prompt_s": 5.42,
+  "decode_s": 0.88,
+  "answer": "The recombinant antibody therapeutics granted first marketing approvals in 2014 were vedolizumab, siltuximab, ramucirumab, pembrolizumab, nivolumab, and blinatumomab."
+ },
+ {
+  "query_id": "3072",
+  "seconds": 4.14,
+  "prompt_tokens": 1260,
+  "completion_tokens": 7,
+  "prompt_s": 4.04,
+  "decode_s": 0.09,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "4",
+  "seconds": 3.71,
+  "prompt_tokens": 1123,
+  "completion_tokens": 7,
+  "prompt_s": 3.6,
+  "decode_s": 0.09,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "2000",
+  "seconds": 5.08,
+  "prompt_tokens": 1513,
+  "completion_tokens": 7,
+  "prompt_s": 4.97,
+  "decode_s": 0.09,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "716",
+  "seconds": 4.02,
+  "prompt_tokens": 1198,
+  "completion_tokens": 7,
+  "prompt_s": 3.9,
+  "decode_s": 0.09,
+  "answer": "Not found in provided context."
+ }
+]

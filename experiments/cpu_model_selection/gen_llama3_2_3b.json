@@ -1,0 +1,182 @@
+[
+ {
+  "query_id": "4335",
+  "seconds": 1.17,
+  "prompt_tokens": 1737,
+  "completion_tokens": 30,
+  "prompt_s": 0.04,
+  "decode_s": 1.12,
+  "answer": "According to Passage 3, the glands that secrete royal jelly are the hypopharyngeal and mandibular glands of nurse bees."
+ },
+ {
+  "query_id": "4014",
+  "seconds": 17.4,
+  "prompt_tokens": 1746,
+  "completion_tokens": 129,
+  "prompt_s": 12.32,
+  "decode_s": 5.06,
+  "answer": "According to the provided context, the mediators released from mast cells are:\n\n1. Serum tryptase\n2. Urinary N-methyl histamine (N-MH)\n3. Leukotriene (LT)E4\n4. 11\u03b2-prostaglandin (PG) F2\u03b1 or 2,3-dinor-11\u03b2-PGF2\u03b1 (BPG)\n5. Granule-associated mediators (not specified which ones)\n\nNote that the context does not provide a comprehensive list of all mediators released from mast cells, but rather mentions specific mediators that are mentioned in the context."
+ },
+ {
+  "query_id": "750",
+  "seconds": 13.95,
+  "prompt_tokens": 1913,
+  "completion_tokens": 7,
+  "prompt_s": 13.67,
+  "decode_s": 0.25,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "942",
+  "seconds": 13.31,
+  "prompt_tokens": 1698,
+  "completion_tokens": 33,
+  "prompt_s": 12.05,
+  "decode_s": 1.23,
+  "answer": "According to the provided context, Nothobranchius furzeri can be used as a model system for drug validation and comparative genomics of aging."
+ },
+ {
+  "query_id": "2604",
+  "seconds": 11.81,
+  "prompt_tokens": 1446,
+  "completion_tokens": 54,
+  "prompt_s": 9.81,
+  "decode_s": 1.97,
+  "answer": "According to the provided context, there is a suggested strong association between maternal lithium treatment during pregnancy and Ebstein's anomaly of the heart in the offspring, with a relative risk of 400. However, more recent controlled epidemiologic studies have consistently shown a lower risk."
+ },
+ {
+  "query_id": "135",
+  "seconds": 17.27,
+  "prompt_tokens": 1893,
+  "completion_tokens": 99,
+  "prompt_s": 13.25,
+  "decode_s": 3.99,
+  "answer": "According to the provided context, the symptoms of 4H leukodystrophy are:\n\n1. Hypomyelination\n2. Hypodontia (delayed dentition, hypodontia, oligodontia, and abnormally placed or shaped teeth)\n3. Hypogonadotropic hypogonadism (manifesting as delayed, arrested, or absent puberty)\n4. Ocular abnormality in the form of myopia, typically progressing over several years and becoming severe."
+ },
+ {
+  "query_id": "979",
+  "seconds": 15.0,
+  "prompt_tokens": 2046,
+  "completion_tokens": 7,
+  "prompt_s": 14.72,
+  "decode_s": 0.25,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "551",
+  "seconds": 15.26,
+  "prompt_tokens": 1969,
+  "completion_tokens": 7,
+  "prompt_s": 14.97,
+  "decode_s": 0.25,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "3624",
+  "seconds": 11.09,
+  "prompt_tokens": 1577,
+  "completion_tokens": 7,
+  "prompt_s": 10.79,
+  "decode_s": 0.23,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "1322",
+  "seconds": 9.56,
+  "prompt_tokens": 1281,
+  "completion_tokens": 23,
+  "prompt_s": 8.63,
+  "decode_s": 0.89,
+  "answer": "The inheritance pattern of Hunter disease or mucopolysaccharidosis type II is X-linked recessive."
+ },
+ {
+  "query_id": "2211",
+  "seconds": 14.31,
+  "prompt_tokens": 1762,
+  "completion_tokens": 7,
+  "prompt_s": 13.96,
+  "decode_s": 0.29,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "1673",
+  "seconds": 21.87,
+  "prompt_tokens": 2132,
+  "completion_tokens": 82,
+  "prompt_s": 18.05,
+  "decode_s": 3.68,
+  "answer": "The microRNAs involved in exercise adaptation are:\n\n1. miR-181\n2. miR-1\n3. miR-107\n4. miR-23\n5. miR-133\n6. miR-20a\n7. miR-221\n8. miR-222\n9. miR-328\n10. miR-146a"
+ },
+ {
+  "query_id": "3886",
+  "seconds": 8.33,
+  "prompt_tokens": 1138,
+  "completion_tokens": 7,
+  "prompt_s": 7.94,
+  "decode_s": 0.27,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "3298",
+  "seconds": 14.08,
+  "prompt_tokens": 1924,
+  "completion_tokens": 7,
+  "prompt_s": 13.8,
+  "decode_s": 0.24,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "4575",
+  "seconds": 15.21,
+  "prompt_tokens": 1771,
+  "completion_tokens": 40,
+  "prompt_s": 13.55,
+  "decode_s": 1.58,
+  "answer": "According to the provided context, chromones are a class of chemical compounds characterized by the presence of the structure 5:6 benz-1:4-pyrone in their chemical make-up."
+ },
+ {
+  "query_id": "4175",
+  "seconds": 15.07,
+  "prompt_tokens": 1551,
+  "completion_tokens": 70,
+  "prompt_s": 12.24,
+  "decode_s": 2.77,
+  "answer": "According to Passage 1, the following recombinant antibody therapeutics were granted marketing approval in 2014:\n\n1. Vedolizumab\n2. Siltuximab\n3. Ramucirumab\n4. Pembrolizumab\n5. Nivolumab\n6. Blinatumomab"
+ },
+ {
+  "query_id": "3072",
+  "seconds": 8.52,
+  "prompt_tokens": 1241,
+  "completion_tokens": 7,
+  "prompt_s": 8.27,
+  "decode_s": 0.21,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "4",
+  "seconds": 7.54,
+  "prompt_tokens": 1117,
+  "completion_tokens": 7,
+  "prompt_s": 7.25,
+  "decode_s": 0.21,
+  "answer": "Not found in provided context."
+ },
+ {
+  "query_id": "2000",
+  "seconds": 18.22,
+  "prompt_tokens": 1496,
+  "completion_tokens": 157,
+  "prompt_s": 11.5,
+  "decode_s": 6.67,
+  "answer": "Based on the provided context, the following metalloenzyme inhibitors are mentioned:\n\n1. Clinically approved inhibitors (not specified which ones)\n2. Several other reported metalloprotein inhibitors, including:\n   - Hydroxamic acid\n   - Carboxylate\n   - Hydroxypyridinonate\n   - Thiol\n   - N-hydroxyurea\n3. Four established MMP inhibitors (MMPis) (not specified which ones)\n4. Two novel MMP inhibitors developed in the laboratory (not specified which ones)\n5. 2,2'-dipyridylamine (DPA)\n6. Triazacyclonane (TACN)\n7. Foscarnet (phosphonoformate trisodium salt)"
+ },
+ {
+  "query_id": "716",
+  "seconds": 10.68,
+  "prompt_tokens": 1184,
+  "completion_tokens": 7,
+  "prompt_s": 10.41,
+  "decode_s": 0.23,
+  "answer": "Not found in provided context."
+ }
+]
