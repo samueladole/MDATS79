@@ -58,8 +58,8 @@ uv run python graph/build_graph.py --publish-only   # restore from saved extract
 
 A whole-corpus build saves every chunk as it goes: stop it with Ctrl-C and run
 the same command again to resume. The graph is published as it grows, so this
-page and graph retrieval work throughout. See the README, *Building the
-Knowledge Graph*."""
+page and graph retrieval work throughout. See docs/knowledge_graph.md in
+the repository."""
 
 DOCUMENTS_GRAPH_HELP = """Your documents' graph is built in the background each time you press
 **Save and index**, with the same extractor and schema as the BioASQ graph

@@ -20,7 +20,7 @@ Times on an Apple M5 with llama3.2: 12-20 s per chunk, so about 1 h for the
 sample and about 100 h for the whole corpus. Keep Ollama's default serving
 (one request at a time): letting it serve requests in parallel
 (OLLAMA_NUM_PARALLEL=4 with flash attention) made extraction twice as slow and
-changed the extracted entities (README, *Why not parallel serving*).
+changed the extracted entities (docs/knowledge_graph.md, *Why not parallel serving?*).
 
 A whole-corpus build takes days, so the builder is resumable. Each chunk's
 result is saved to ``data/graph/extractions/`` as soon as it is extracted; a

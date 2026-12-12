@@ -52,7 +52,7 @@ LightRAG's documentation recommends a model of about 30B parameters for extracti
 | LightRAG `local`, keywords supplied | 15.2 ms | 27.9 ms |
 | LightRAG `mix`, keywords supplied | 24.2 ms | 42.7 ms |
 
-The keyword call ran on the GPU. It was not timed on a CPU. The README's CPU-only measurements put a full answer from the same 3B model at 14–41 s, and the keyword call is a shorter request to that model. So LightRAG's graph modes would take seconds per query on a CPU.
+The keyword call ran on the GPU. It was not timed on a CPU. Earlier CPU-only measurements put a full answer from the same 3B model at 14–41 s, and the keyword call is a shorter request to that model. So LightRAG's graph modes would take seconds per query on a CPU.
 
 Only LightRAG's `naive` mode matches our latency, and it is plain vector search that does not use the graph.
 

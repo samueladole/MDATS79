@@ -8,6 +8,8 @@
 ## Table of Contents
 
 - [Overview](#overview)
+- [Technology Stack](#technology-stack)
+- [Repository Layout](#repository-layout)
 - [High-Level Architecture](#high-level-architecture)
 - [Service Layer (Docker)](#service-layer-docker)
 - [Module Dependency Map](#module-dependency-map)
@@ -25,14 +27,14 @@
 - [Component Reference](#component-reference)
   - [config/settings.py](#configsettingspy)
   - [pipeline/embeddings.py](#pipelineembeddingspy)
-  - [pipeline/vectorstore.py](#pipelinevectorstoropy)
+  - [pipeline/vectorstore.py](#pipelinevectorstorepy)
   - [pipeline/retrieval/dense.py](#pipelineretrievaldensepy)
   - [pipeline/retrieval/hybrid.py](#pipelineretrievalhybridpy)
   - [pipeline/generation/llm\_client.py](#pipelinegenerationllm_clientpy)
   - [pipeline/generation/llama3.py and mistral.py](#pipelinegenerationllama3py-and-mistralpy)
   - [pipeline/ingestion.py](#pipelineingestionpy)
   - [pipeline/rag.py](#pipelineragpy)
-  - [telemetry/timer.py](#telemetrytimerpypy)
+  - [telemetry/timer.py](#telemetrytimerpy)
   - [telemetry/token\_counter.py](#telemetrytoken_counterpy)
   - [telemetry/logger.py](#telemetryloggerpy)
   - [evaluation/ragas\_runner.py](#evaluationragas_runnerpy)
@@ -60,6 +62,147 @@ The system integrates five concerns into a single cohesive platform:
 3. **Real-time telemetry** — per-stage latency, token counts, and cost at every query
 4. **Automated evaluation** — RAGAS metrics and composite hallucination risk scoring
 5. **Observability interface** — interactive Streamlit dashboard and experiment analysis tooling
+
+---
+
+## Technology Stack
+
+| Layer | Technology | Purpose |
+|---|---|---|
+| Language | Python 3.12 | Core pipeline and evaluation |
+| Package Manager | [uv](https://docs.astral.sh/uv) | Dependency management, venv, lockfile (`uv.lock`) |
+| Containerisation | [Docker](https://docker.com) + [Compose](https://docs.docker.com/compose/) | Reproducible, isolated service orchestration |
+| LLM Inference | [Ollama](https://ollama.com) | Local model serving: Llama 3 8B and Mistral 7B in the research configuration, 3B models in the CPU default. Runs on the **host** machine, not as a Compose service (containers reach it via `host.docker.internal`) |
+| Embeddings | `sentence-transformers` (`all-MiniLM-L6-v2`) | Dense vector generation |
+| Vector DB | [ChromaDB](https://trychroma.com) | Embedding storage & similarity search: embedded in the app by default, or a separate server (the Compose service) |
+| Sparse Retrieval | `rank_bm25` | BM25 scoring for hybrid retrieval |
+| Hybrid Fusion | Custom RRF implementation | Reciprocal Rank Fusion |
+| Evaluation | [RAGAS](https://docs.ragas.io) | Context relevance, faithfulness, correctness (judge: Qwen2.5 7B in the research configuration, `qwen2.5:1.5b` by default) |
+| Telemetry | Custom JSON logger | Query-level instrumentation store |
+| Dashboard | [Streamlit](https://streamlit.io) | Interactive real-time visualisation |
+| Data Processing | `pandas`, `numpy` | Benchmark loading and analysis |
+| Visualisation | `plotly` | Dashboard charts, heatmaps, and Sankey process-flow diagrams |
+| Statistics | `statsmodels` | OLS trendlines on dashboard scatter plots |
+| Knowledge graph | `networkx`; [docling-graph](https://github.com/docling-project/docling-graph) (optional, build only) | Graph retrieval; offline entity and relation extraction |
+| Documents | `pypdf` | Text extraction from your own PDFs |
+
+---
+
+## Repository Layout
+
+```
+ragscope/
+│
+├── README.md
+├── CITATION.cff                   # Citation metadata ("Cite this repository" on GitHub)
+├── pyproject.toml                 # Project metadata & dependencies (uv); optional extra: graph
+├── uv.lock                        # Pinned lockfile — commit this for reproducibility
+├── .env.example                   # Default configuration: small models, CPU-only, embedded ChromaDB
+├── .env.research.example          # The dissertation configuration (Llama 3, Mistral, Qwen2.5 7B judge)
+├── .dockerignore
+├── .gitignore
+├── LICENSE
+│
+├── docker-compose.yml             # The two services, ragscope (app) and chromadb, plus watch mode for development (Ollama runs on the host)
+│
+├── docker/                        # Per-service Dockerfiles
+│   ├── app/
+│   │   └── Dockerfile             # RAGScope app image (Python 3.12, uv-installed deps)
+│   └── scripts/
+│       └── entrypoint.sh          # Container startup: waits for host Ollama + ChromaDB to be reachable
+│
+├── config/
+│   └── settings.py                # All settings, read from .env
+│
+├── scripts/
+│   ├── fetch_index.py             # Download the prebuilt index instead of running ingestion
+│   ├── package_index.py           # Maintainer tool: build the index archive for a release
+│   ├── fetch_example_documents.py # Five CC BY papers from PubMed Central, to try document ingestion
+│   └── reset_data.py              # Clear your documents or the knowledge graph, to rebuild them
+│
+├── data/                          # Dataset loading and preprocessing
+│   ├── loaders/
+│   │   ├── bioasq.py              # BioASQ corpus + 3-role query loader
+│   │   └── documents.py           # Your own PDF / .txt / .md files
+│   ├── preprocessing/
+│   │   ├── chunker.py             # Text chunking strategies
+│   │   └── cleaner.py             # Text normalisation utilities
+│   ├── documents/                 # Your own files for --corpus documents (git-ignored)
+│   ├── graph/                     # Knowledge graphs used by graph retrieval (git-ignored)
+│   └── raw/                       # Downloaded datasets (git-ignored)
+│
+├── pipeline/                      # Core RAG pipeline
+│   ├── ingestion.py               # Document ingestion orchestrator
+│   ├── knowledge_base.py          # BioASQ benchmark vs. your documents: collection, BM25 file, graph
+│   ├── maintenance.py             # Clearing your documents' index and the knowledge graph
+│   ├── graph_jobs.py              # Background graph builds started from the dashboard
+│   ├── embeddings.py              # Embedding generation wrapper
+│   ├── vectorstore.py             # ChromaDB interface (embedded or server)
+│   ├── retrieval/
+│   │   ├── dense.py               # Dense retrieval (vector similarity)
+│   │   ├── hybrid.py              # Hybrid retrieval (BM25 + RRF)
+│   │   └── graph.py               # Graph retrieval (entity seeding + Personalized PageRank)
+│   ├── generation/
+│   │   ├── __init__.py            # build_llm_client(): picks the client for a model tag
+│   │   ├── llm_client.py          # Ollama API wrapper and the generic RAG prompt
+│   │   ├── llama3.py              # Llama 3 (8B) prompt template
+│   │   └── mistral.py             # Mistral 7B prompt template
+│   └── rag.py                     # End-to-end query pipeline orchestrator
+│
+├── graph/                         # Offline knowledge-graph builder (uv sync --extra graph)
+│   ├── build_graph.py             # Extract entities and relations; resumable; sample, --all or --kb documents
+│   ├── builder_config.py          # Extraction settings, paths and the 300-chunk sample
+│   ├── biomed_template.py         # Biomedical entity and relation schema
+│   ├── lightrag_compare.py        # LightRAG comparison
+│   └── lightrag_results.md        # Its results
+│
+├── telemetry/                     # Instrumentation layer
+│   ├── logger.py                  # Structured JSON telemetry logger
+│   ├── timer.py                   # Stage-level latency profiling
+│   ├── token_counter.py           # Token usage and cost estimation
+│   └── store/                     # Telemetry output (git-ignored)
+│
+├── evaluation/                    # Evaluation framework
+│   ├── ragas_runner.py            # RAGAS metric computation wrapper
+│   ├── metrics.py                 # Metric aggregation and scoring
+│   ├── hallucination_score.py     # Composite hallucination risk scorer
+│   └── benchmark.py               # 200-query benchmark runner
+│
+├── dashboard/                     # Streamlit observability dashboard
+│   ├── app.py                     # Main Streamlit application entry point
+│   ├── pages/
+│   │   ├── 01_live_monitor.py     # Ask a question; answer, scores, pipeline flow Sankey, graph path
+│   │   ├── 02_query_explorer.py   # Per-query drill-down view + pipeline flow Sankey
+│   │   ├── 03_benchmark_results.py # Benchmark results: the four conditions compared
+│   │   └── 04_knowledge_base.py   # Upload your documents; browse the collections and graphs
+│   └── components/
+│       ├── theme.py               # Shared icons (Material Symbols / inline SVG) + CSS theme
+│       ├── formatting.py          # Shared number formatting (durations in s or ms)
+│       ├── metric_cards.py        # Metric display components
+│       ├── passages.py            # Retrieved passages: numbered as cited, with sources
+│       ├── latency_chart.py       # Latency visualisation
+│       └── graph_view.py          # Interactive graphs: retrieval path and entity explorer
+│
+├── experiments/                   # Experimental scripts
+│   ├── run_2x2_factorial.py       # Full 2×2 factorial experiment runner
+│   ├── analyse_results.py         # Statistical analysis (Cohen's d, etc.)
+│   ├── cpu_model_selection/       # How the CPU profile's models were chosen: scripts and results
+│   └── results/                   # Experiment output CSVs (git-ignored)
+│
+├── tests/                         # Unit and integration tests (uv run pytest)
+│
+└── docs/                          # Extended documentation (see the README's Documentation table)
+    ├── architecture.md            # This document
+    ├── installation.md            # Docker and local installation, Docker reference
+    ├── configuration.md           # Settings, CPU performance, changing models
+    ├── usage.md                   # Dashboard, benchmark runs, your own documents
+    ├── knowledge_graph.md         # Building the graph and graph retrieval
+    ├── lightrag_comparison.md     # Running the LightRAG comparison
+    ├── datasets.md                # Dataset selection, sampling, and provenance
+    ├── evaluation_metrics.md      # RAGAS + hallucination risk metric definitions
+    └── images/
+        └── ragscope_system_architecture.svg  # System architecture diagram
+```
 
 ---
 

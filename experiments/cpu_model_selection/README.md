@@ -1,6 +1,6 @@
 # How the CPU profile's models were chosen
 
-These scripts chose the models in `.env.example`, the CPU-only profile, in December 2026. The main README's [How the CPU models were chosen](../../README.md#how-the-cpu-models-were-chosen) summarises the results.
+These scripts chose the models in `.env.example`, the CPU-only profile, in December 2026. [docs/configuration.md](../../docs/configuration.md#how-the-cpu-models-were-chosen) summarises the results.
 
 All measurements use the same 20 benchmark questions. They are taken at an even stride across the 200, each with its five dense-retrieval passages. The research configuration's judge (`qwen2.5:7b`, on the GPU) is the yardstick.
 
