@@ -155,7 +155,7 @@ The platform is organised into six stages, each mapped to a specific research qu
 - Ask about them with dense, hybrid or graph retrieval, and clear them to start over
 
 ### 💻 Runs on an Ordinary Laptop
-- **CPU-only profile:** the default for a fresh install, with 3B models (`llama3.2:3b`, `qwen2.5:3b`). An answer takes about 25 s and a fully scored result about 2 minutes, with no GPU
+- **CPU-only profile:** the default for a fresh install, with small models chosen by measurement (`llama3.2:3b` answers; `qwen2.5:1.5b` judges). An answer takes about 16 s and a fully scored result about a minute, with no GPU
 - **Lean install:** CPU-only PyTorch on Linux (no CUDA download), and ChromaDB embedded in the app, with no database server
 - **Prebuilt index:** download it (260 MB, checked by SHA-256) instead of ingesting the corpus and building the graph
 - **Docker:** one Compose file, with a watch mode that syncs code changes into the running container
@@ -196,7 +196,7 @@ A single benchmark dataset, **BioASQ**, is used for evaluation — accessed via 
 | Vector DB | [ChromaDB](https://trychroma.com) | Embedding storage & similarity search: embedded in the app by default, or a separate server (the Compose service) |
 | Sparse Retrieval | `rank_bm25` | BM25 scoring for hybrid retrieval |
 | Hybrid Fusion | Custom RRF implementation | Reciprocal Rank Fusion |
-| Evaluation | [RAGAS](https://docs.ragas.io) | Context relevance, faithfulness, correctness (judge: Qwen2.5 7B in the research configuration, `qwen2.5:3b` by default) |
+| Evaluation | [RAGAS](https://docs.ragas.io) | Context relevance, faithfulness, correctness (judge: Qwen2.5 7B in the research configuration, `qwen2.5:1.5b` by default) |
 | Telemetry | Custom JSON logger | Query-level instrumentation store |
 | Dashboard | [Streamlit](https://streamlit.io) | Interactive real-time visualisation |
 | Data Processing | `pandas`, `numpy` | Benchmark loading and analysis |
@@ -305,6 +305,7 @@ ragscope/
 ├── experiments/                   # Experimental scripts
 │   ├── run_2x2_factorial.py       # Full 2×2 factorial experiment runner
 │   ├── analyse_results.py         # Statistical analysis (Cohen's d, etc.)
+│   ├── cpu_model_selection/       # How the CPU profile's models were chosen: scripts and results
 │   └── results/                   # Experiment output CSVs (git-ignored)
 │
 ├── tests/                         # Unit and integration tests (uv run pytest)
@@ -334,9 +335,9 @@ git clone https://github.com/samueladole/MDATS79.git ragscope
 cd ragscope
 uv sync                                    # CPU-only PyTorch on Linux; no CUDA download
 
-# 3. Models (about 4 GB in total)
+# 3. Models (about 3 GB in total)
 ollama pull llama3.2:3b                    # generator
-ollama pull qwen2.5:3b                     # RAGAS judge
+ollama pull qwen2.5:1.5b                   # RAGAS judge
 
 # 4. Configuration and data
 cp .env.example .env                       # CPU defaults
@@ -349,13 +350,15 @@ uv run streamlit run dashboard/app.py      # http://localhost:8501
 
 Open **Live Monitor**, ask a biomedical question such as *Which protein does empagliflozin inhibit?*, and press **Run Query**.
 
-> ⏱️ **What to expect on CPU only.** Measured over 8 benchmark queries with Ollama in a CPU-only container (10 cores of an Apple M5, 8 GB memory):
+> ⏱️ **What to expect on CPU only.** Measured over 20 benchmark queries with Ollama in a CPU-only container (10 cores of an Apple M5, 8 GB memory) and the `.env.example` defaults:
 >
-> - The answer appears after about **25 s** (median 23 s, range 14–41 s).
-> - The RAGAS scores follow about **100 s** later (median 102 s, range 75–161 s), because the judge makes seven model calls per query: two each for context relevance and faithfulness, and three for answer correctness. Without a reference answer, as for your own questions, answer correctness is skipped and it makes four.
-> - End to end, a query takes about **2 minutes** (median 121 s).
+> - The answer appears after about **16 s** (median 16 s, range 7–26 s).
+> - The RAGAS scores follow about **50 s** later (median 48 s, 90% within 80 s). The judges make seven model calls per query: two for context relevance, two for faithfulness and three for answer correctness. Without a reference answer, as for your own questions, answer correctness is skipped and they make four.
+> - End to end, a query takes about **a minute** (median 64 s), against about 2 minutes with the previous 3B defaults.
 >
-> Switch off **Run RAGAS Evaluation** in the sidebar for quick exploration. Older or smaller laptops will be slower. With 8 GB of memory, keeping the generator and judge loaded together is tight: the model server crashed twice in nine queries. Close other memory-heavy applications, or use `GENERATOR_MODELS=qwen2.5:3b` and `DEFAULT_LLM=qwen2.5:3b` so the generator and judge are the same model. The judge then scores its own answers, so treat the scores with more caution.
+> Switch off **Run RAGAS Evaluation** in the sidebar for quick exploration. Older or slower laptops will take longer.
+>
+> **Memory.** With 16 GB (the same 20 queries on the M5 itself, every model on the CPU), all 60 scores arrived and no model was stopped; a query took a median of 69 s. With 8 GB, the generator and both judges only just fit: in 20 queries the system stopped a model three times for lack of memory. RAGScope retries, so every answer still arrived, but 2 of the 60 scores (both context relevance) were lost. Close other memory-heavy applications. For the lightest setup, leave `RAGAS_RELEVANCE_JUDGE_MODEL` empty so one 1.5B judge scores everything: a query then takes about 47 s and nothing was lost in testing, but that judge rates almost every passage as relevant, so context relevance and hallucination risk stop being informative.
 
 To reproduce the dissertation configuration (Llama 3 8B and Mistral 7B, Qwen2.5 7B judge) use `cp .env.research.example .env` instead, and pull `llama3`, `mistral` and `qwen2.5:7b`. Those models need about 14 GB of disk and are practical only with a GPU or Apple silicon. The published results were produced on an Apple M5 MacBook Pro (16 GB) with Ollama running the models on its integrated GPU.
 
@@ -400,7 +403,7 @@ ollama serve &                # Start the Ollama daemon in the background, if no
 
 # CPU defaults (.env.example)
 ollama pull llama3.2:3b        # ~2.0 GB
-ollama pull qwen2.5:3b         # ~1.9 GB (RAGAS judge model)
+ollama pull qwen2.5:1.5b       # ~1.0 GB (RAGAS judge model)
 
 # Research configuration (.env.research.example)
 ollama pull llama3             # ~4.7 GB
@@ -493,7 +496,7 @@ Install Ollama from [ollama.com](https://ollama.com), then:
 ollama serve &               # Start the Ollama daemon in the background
 
 ollama pull llama3.2:3b      # CPU defaults: generator
-ollama pull qwen2.5:3b       # CPU defaults: RAGAS judge
+ollama pull qwen2.5:1.5b     # CPU defaults: RAGAS judge
 # Research configuration instead: llama3, mistral, qwen2.5:7b
 ```
 
@@ -531,7 +534,7 @@ All configuration is read from a single `.env` file, by both Docker Compose and 
 
 | File | For | Generators | RAGAS judge | ChromaDB |
 |---|---|---|---|---|
-| `.env.example` | Any laptop, CPU only (the default) | `llama3.2:3b`, `qwen2.5:3b` | `qwen2.5:3b` | embedded |
+| `.env.example` | Any laptop, CPU only (the default) | `llama3.2:3b`, `qwen2.5:1.5b` | `qwen2.5:1.5b` (context relevance: `llama3.2:3b`) | embedded |
 | `.env.research.example` | Reproducing the dissertation | `llama3`, `mistral` | `qwen2.5:7b` | server |
 
 The settings most often changed:
@@ -539,10 +542,13 @@ The settings most often changed:
 | Setting | Meaning |
 |---|---|
 | `GENERATOR_MODELS` | Comma-separated Ollama model tags offered in the dashboard. `llama3` and `mistral` use their own chat templates, as in the experiments; any other tag uses a generic prompt. |
+| `OLLAMA_NUM_GPU` | Unset by default, so Ollama decides where models run. `0` keeps the generator and the judge on the CPU, to measure CPU-only speed on a machine that has a GPU. |
 | `DEFAULT_LLM` | The generator selected by default. Must be one of `GENERATOR_MODELS`. |
 | `RAGAS_JUDGE_MODEL` | The model that scores each answer. |
+| `RAGAS_RELEVANCE_JUDGE_MODEL` | A different model for context relevance only, which compares the question with the passages and never sees the answer. Unset, `RAGAS_JUDGE_MODEL` scores everything, as in the research configuration. The CPU profile sets `llama3.2:3b`, because the 1.5B judge rates almost every passage as relevant. |
 | `CHROMA_MODE` | `embedded` keeps the index in `CHROMA_PATH` inside the app; `http` connects to a server at `CHROMA_HOST:CHROMA_PORT`. Docker always uses `http`. |
 | `RAGAS_TIMEOUT_SECONDS` | Time allowed for each metric, covering its two or three judge calls and any time queued behind the other metrics. 180 by default; 600 in the CPU profile. |
+| `RAGAS_MAX_WORKERS` | Judge calls RAGAS may run at once. Unset keeps RAGAS's default (16). The CPU profile sets 1, because two judge models running at once on a CPU were slower and used more memory. |
 | `OLLAMA_BASE_URL` | `http://localhost:11434` locally; Docker sets `host.docker.internal` itself. |
 | `RETRIEVAL_STRATEGY`, `TOP_K` | Default retrieval strategy (`dense`, `hybrid`, `graph`) and passages per query. |
 | `EMBEDDING_DEVICE` | `cpu` (default), `mps` (Apple GPU) or `cuda` (NVIDIA GPU). See the note below. |
@@ -550,6 +556,45 @@ The settings most often changed:
 > **Embedding on a GPU.** `EMBEDDING_DEVICE=mps` embeds about twice as fast as the CPU on an Apple M5 (the full corpus in 1.4 instead of 2.8 minutes). GPU arithmetic can change vectors in their last digits, though, so the prebuilt index and the published results use `cpu`, and queries are embedded on the same device as the index. Use a GPU when you rebuild for your own purposes or index your own documents. Keep `cpu` when reproducing the published numbers.
 
 See the comments in either file for the rest.
+
+#### Changing models
+
+Any model that Ollama serves works, with no code changes. Pull it, name it in `.env` and restart the dashboard:
+
+```bash
+ollama pull qwen2.5:3b       # or any newer model
+```
+
+- **To answer questions**, add its tag to `GENERATOR_MODELS`. `llama3` and `mistral` keep their own chat templates, as in the experiments; any other tag uses a generic prompt.
+- **To score answers**, set it as `RAGAS_JUDGE_MODEL`, or as `RAGAS_RELEVANCE_JUDGE_MODEL` for context relevance only.
+- **Keep the answering model and `RAGAS_JUDGE_MODEL` different.** A judge that scores its own answers may favour them. Context relevance never sees the answer, so its judge may be the answering model.
+- **Before changing a default**, compare the candidate on the same questions with the scripts in [`experiments/cpu_model_selection/`](experiments/cpu_model_selection/).
+
+#### How the CPU models were chosen
+
+Each candidate was measured on the CPU over 20 benchmark questions, with the same retrieved passages, and compared with the research configuration (December 2026, Apple M5). The scripts and every result are in [`experiments/cpu_model_selection/`](experiments/cpu_model_selection/).
+
+**Answering.** The research judge (`qwen2.5:7b`) scored each model's answers. For 12 questions the passages contain the answer; for the other 8 the right response is to decline.
+
+| Model | Median per answer | Correctness (12) | Faithfulness (12) | Answered anyway (of 8) |
+|---|---:|---:|---:|---:|
+| `llama3` 8B (research, GPU) | — | 0.537 | 0.904 | 1 |
+| **`llama3.2:3b`** (default) | 14.0 s | 0.462 | 0.600 | 2 |
+| `qwen2.5:3b` | 12.8 s | 0.491 | 0.722 | 1 |
+| `qwen2.5:1.5b` (offered) | 6.3 s | 0.488 | 0.705 | 1 |
+| `llama3.2:1b` | 4.2 s | 0.544 | 0.676 | 5 |
+
+`qwen2.5:1.5b` answers best for its speed, but it is also the judge, so `llama3.2:3b` answers by default and `qwen2.5:1.5b` is offered as the faster choice. `llama3.2:1b` was rejected: for 5 of the 8 questions with no answer in the passages, it answered anyway.
+
+**Judging.** Each judge's scores were compared with the research judge's on the same answers. The gap is the mean difference on a 0–1 scale.
+
+| Judge (CPU) | Median per query | Gap: relevance / faithfulness / correctness | Relevance when the passages are relevant / not |
+|---|---:|---|---|
+| `qwen2.5:3b` (previous default) | 86.5 s | 0.329 / 0.335 / 0.309 | 0.52 / 0.00 |
+| **`qwen2.5:1.5b`** (default) | 35.5 s | 0.368 / 0.209 / 0.097 | 1.00 / 1.00 |
+| **`llama3.2:3b`**, relevance only (default) | 26.5 s (2 calls) | 0.211 / — / — | 0.95 / 0.57 |
+
+`qwen2.5:1.5b` agrees best on faithfulness and correctness at less than half the time, but rates every passage as relevant, so `llama3.2:3b` scores context relevance. These are 20 questions with one run each: differences of a few hundredths are within noise. The small judges' scores are not comparable with the research judge's, so use the research configuration for any results you report.
 
 > **Docker vs. local hostnames:** `CHROMA_HOST` differs by path — the real Compose service name (`chromadb`) inside Docker, `localhost` when running locally. `OLLAMA_BASE_URL` differs the other way: `host.docker.internal` inside Docker (Ollama is never a Compose service — it's always on the host), `localhost` when running locally, since there's no container boundary to cross. Compose sets both for the containers.
 
@@ -1050,7 +1095,7 @@ Full results and analysis:
 The following limitations are acknowledged and discussed in full in the dissertation:
 
 - **Domain specificity:** The evaluation corpus is BioASQ (biomedical abstracts); findings may not generalise to other domains (e.g., legal, general web text).
-- **RAGAS judge bias:** RAGAS metrics are computed using an LLM judge, which may share biases with the evaluated model - particularly when the same model serves both roles. Mitigation: the judge model (Qwen 2.5) is held constant and separated from the evaluated LLM configurations where possible. The CPU profile offers `qwen2.5:3b` both as a generator and as the judge; choose `llama3.2:3b` as the generator to keep the two apart.
+- **RAGAS judge bias:** RAGAS metrics are computed using an LLM judge, which may share biases with the evaluated model - particularly when the same model serves both roles. Mitigation: the judge model (Qwen 2.5) is held constant and separated from the evaluated LLM configurations where possible. The CPU profile offers `qwen2.5:1.5b` both as a generator and as the judge; its default generator, `llama3.2:3b`, keeps the two apart, and scores only context relevance, which never sees the answer.
 - **Hardware constraints:** The experiment ran on a single laptop (an Apple M5 MacBook Pro, 16 GB, with Ollama on its integrated GPU), which does not replicate production-scale latency profiles. Reported latency figures should be interpreted comparatively within experimental conditions, not as absolute production benchmarks.
 - **Timeline constraints:** The 5.5-month dissertation window limits the scale of experimentation; a larger query benchmark would strengthen statistical conclusions.
 
