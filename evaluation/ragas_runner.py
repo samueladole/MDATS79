@@ -54,19 +54,33 @@ class RAGASRunner:
 
     Parameters
     ----------
-    judge_model : Ollama model name for the RAGAS judge. Default from settings.
-    base_url    : Ollama base URL. Default from settings.
+    judge_model           : Ollama model name for the RAGAS judge. Default from settings.
+    base_url              : Ollama base URL. Default from settings.
+    relevance_judge_model : Judge for context relevance only. Default from
+                            settings, falling back to ``judge_model``.
     """
 
     def __init__(
         self,
         judge_model: str | None = None,
         base_url: str | None = None,
+        relevance_judge_model: str | None = None,
     ) -> None:
         self.judge_model = judge_model or settings.ragas_judge_model
+        self.relevance_judge_model = (
+            relevance_judge_model or settings.ragas_relevance_judge_model or self.judge_model
+        )
         self.base_url = base_url or settings.ollama_base_url
 
-        logger.info(f"Initialising RAGAS runner (judge model: '{self.judge_model}') …")
+        logger.info(
+            f"Initialising RAGAS runner (judge model: '{self.judge_model}'"
+            + (
+                f", context relevance: '{self.relevance_judge_model}'"
+                if self.relevance_judge_model != self.judge_model
+                else ""
+            )
+            + ") …"
+        )
         self._embeddings = self._build_embeddings()
         logger.info("RAGAS runner ready.")
 
@@ -113,10 +127,18 @@ class RAGASRunner:
         try:
             # Fresh judge LLM per call — see _build_llm docstring.
             llm = self._build_llm()
+            # Context relevance compares the question with the passages and
+            # never sees the answer, so it may use a different judge (see
+            # RAGAS_RELEVANCE_JUDGE_MODEL); unset, it uses the main judge.
+            relevance_llm = (
+                self._build_llm(self.relevance_judge_model)
+                if self.relevance_judge_model != self.judge_model
+                else llm
+            )
 
             # Build the metrics list conditionally
             metrics = [
-                ContextRelevance(llm=llm),
+                ContextRelevance(llm=relevance_llm),
                 Faithfulness(llm=llm),
             ]
 
@@ -144,8 +166,17 @@ class RAGASRunner:
                 # on one Ollama server, so on a CPU the last metric can wait
                 # minutes. The timeout covers one metric's calls and queueing.
                 # RAGAS's 180 s default is kept unless RAGAS_TIMEOUT_SECONDS
-                # raises it.
-                run_config=RunConfig(timeout=settings.ragas_timeout_seconds),
+                # raises it. RAGAS_MAX_WORKERS=1 sends the calls one at a time:
+                # with two judge models on a CPU, concurrent calls run both
+                # models at once and roughly halve the speed of each.
+                run_config=RunConfig(
+                    timeout=settings.ragas_timeout_seconds,
+                    **(
+                        {"max_workers": settings.ragas_max_workers}
+                        if settings.ragas_max_workers
+                        else {}
+                    ),
+                ),
             )
 
             logger.debug(f"Raw RAGAS scores: {scores}")
@@ -170,7 +201,7 @@ class RAGASRunner:
 
     # ── Private helpers ────────────────────────────────────────────────────────
 
-    def _build_llm(self):
+    def _build_llm(self, model: str | None = None):
         """
         Build a fresh RAGAS-compatible judge LLM backed by Ollama.
 
@@ -191,10 +222,11 @@ class RAGASRunner:
         from ragas.llms import LangchainLLMWrapper
 
         native_llm = ChatOllama(
-            model=self.judge_model,
+            model=model or self.judge_model,
             base_url=self.base_url,
             temperature=settings.ragas_judge_temperature,
             num_predict=settings.ragas_max_tokens,
+            num_gpu=settings.ollama_num_gpu,
         )
         return LangchainLLMWrapper(native_llm)
 

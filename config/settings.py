@@ -47,6 +47,14 @@ class Settings(BaseSettings):
         default=120,
         description="Seconds to wait for a single LLM generation response.",
     )
+    ollama_num_gpu: int | None = Field(
+        default=None,
+        description=(
+            "Model layers Ollama may place on the GPU, for both the generator and "
+            "the RAGAS judge. Unset lets Ollama decide. 0 keeps every model on the "
+            "CPU, which reproduces a CPU-only machine on one that has a GPU."
+        ),
+    )
     default_llm: str = Field(
         default="llama3",
         description="Default generator model for interactive queries. Must be in GENERATOR_MODELS.",
@@ -114,6 +122,15 @@ class Settings(BaseSettings):
         default="qwen2.5:7b",
         description="LLM used as the RAGAS judge for metric computation.",
     )
+    ragas_relevance_judge_model: str | None = Field(
+        default=None,
+        description=(
+            "Judge for context relevance only, which compares the question with "
+            "the passages and never sees the answer. Unset uses RAGAS_JUDGE_MODEL. "
+            "The CPU profile sets it because the 1.5B judge rates nearly all "
+            "passages as relevant."
+        ),
+    )
     ragas_judge_temperature: float = Field(
         default=0.0,
         description="Temperature for the RAGAS judge LLM (0-1).",
@@ -125,6 +142,16 @@ class Settings(BaseSettings):
             "Seconds each RAGAS metric may take to score a query: its two or three "
             "judge calls, including time queued behind the other metrics. 180 is "
             "RAGAS's own default; raise it on CPU-only machines."
+        ),
+    )
+
+    ragas_max_workers: int | None = Field(
+        default=None,
+        description=(
+            "Judge calls RAGAS may run at once. Unset keeps RAGAS's default (16). "
+            "The CPU profile sets 1: with a separate relevance judge, concurrent "
+            "calls run two models on the CPU at the same time, which was slower "
+            "(82 s against 48 s per query) and used more memory."
         ),
     )
 

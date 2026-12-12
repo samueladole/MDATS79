@@ -789,6 +789,7 @@ All settings live in `.env` (start from `.env.example` for CPU-only machines or 
 | Variable | Default | Used by |
 |---|---|---|
 | `OLLAMA_BASE_URL` | `http://host.docker.internal:11434` | All LLM clients, RAGAS runner |
+| `OLLAMA_NUM_GPU` | unset (Ollama decides) | Generator clients and the RAGAS judge; `0` keeps both on the CPU |
 | `GENERATOR_MODELS` | `llama3,mistral` | Generator tags offered in the dashboard |
 | `DEFAULT_LLM` | `llama3` | `RAGPipeline` default; must be in `GENERATOR_MODELS` |
 | `RETRIEVAL_STRATEGY` | `hybrid` | `RAGPipeline` default |
@@ -800,6 +801,8 @@ All settings live in `.env` (start from `.env.example` for CPU-only machines or 
 | `CHROMA_COLLECTION` | `ragscope_corpus` | `VectorStore`: the BioASQ collection |
 | `DOCUMENTS_COLLECTION` | `ragscope_documents` | Your own documents (`--corpus documents`) |
 | `RAGAS_JUDGE_MODEL` | `qwen2.5:7b` | `RAGASRunner` |
+| `RAGAS_RELEVANCE_JUDGE_MODEL` | unset (uses `RAGAS_JUDGE_MODEL`) | `RAGASRunner`, context relevance only |
+| `RAGAS_MAX_WORKERS` | unset (RAGAS's 16) | `RAGASRunner`; `1` sends judge calls one at a time |
 | `RAGAS_TIMEOUT_SECONDS` | `180` | `RAGASRunner`, per metric (its 2–3 judge calls, plus queueing) |
 | `TELEMETRY_STORE_DIR` | `./telemetry/store` | `TelemetryLogger` |
 | `EXPERIMENT_RANDOM_SEED` | `42` | Dataset loaders, sampling |

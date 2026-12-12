@@ -17,12 +17,18 @@ import httpx
 from loguru import logger
 from tenacity import (
     retry,
+    retry_if_exception,
     retry_if_exception_type,
     stop_after_attempt,
     wait_exponential,
 )
 
 from config.settings import settings
+
+
+def _is_server_error(exc: BaseException) -> bool:
+    """True for an HTTP 5xx response from Ollama."""
+    return isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code >= 500
 
 # ── Response type ─────────────────────────────────────────────────────────────
 
@@ -133,6 +139,8 @@ class BaseLLMClient(ABC):
                 "seed": settings.experiment_random_seed,
             },
         }
+        if settings.ollama_num_gpu is not None:
+            payload["options"]["num_gpu"] = settings.ollama_num_gpu
 
         import time
 
@@ -187,7 +195,12 @@ class BaseLLMClient(ABC):
         )
 
     @retry(
-        retry=retry_if_exception_type((httpx.TimeoutException, httpx.ConnectError)),
+        # Server errors are retried too: when Ollama's model process dies (for
+        # example, killed for memory on an 8 GB machine) the request fails with
+        # 500, and the next request reloads the model. 4xx errors such as an
+        # unpulled model are not retried.
+        retry=retry_if_exception_type((httpx.TimeoutException, httpx.ConnectError))
+        | retry_if_exception(_is_server_error),
         wait=wait_exponential(multiplier=1, min=2, max=10),
         stop=stop_after_attempt(3),
         reraise=True,
