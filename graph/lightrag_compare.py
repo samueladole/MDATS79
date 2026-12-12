@@ -54,7 +54,6 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import csv
 import json
 import os
 import re
@@ -71,7 +70,6 @@ from builder_config import EXTRACTOR_MODEL, GRAPH_DIR, REPO_ROOT, select_sample 
 from config.settings import settings  # noqa: E402
 from pipeline.knowledge_base import KnowledgeBase, get_knowledge_base  # noqa: E402
 
-BENCHMARK_CSV = REPO_ROOT / "experiments/results/benchmark_20260813_033105.csv"
 BUILDER = Path(__file__).parent / "build_graph.py"
 
 #: Chunks in the BioASQ comparison: the first 50 of the sample that our
@@ -139,13 +137,16 @@ def _select_chunks(n: int | None) -> list[tuple[str, str]]:
 
 
 def _benchmark_queries() -> list[str]:
-    seen, queries = set(), []
-    with BENCHMARK_CSV.open() as fh:
-        for row in csv.DictReader(fh):
-            if row["query"] not in seen:
-                seen.add(row["query"])
-                queries.append(row["query"])
-    return queries
+    """The 200 benchmark queries, in the order the published run used.
+
+    load_benchmark() samples and shuffles them with the experiment seed (42),
+    which reproduces the published benchmark exactly: the same 200 queries in
+    the same order as experiments/results/benchmark_20260813_033105.csv. That
+    results file is git-ignored, so the queries are rebuilt from the dataset.
+    """
+    from evaluation.benchmark import load_benchmark
+
+    return [q["query"] for q in load_benchmark()]
 
 
 _EXPECTED = re.compile(r"^(?P<file>.*?)(?:\s*,?\s*(?:page|p\.?)\s*(?P<page>\d+))?\s*$", re.I)

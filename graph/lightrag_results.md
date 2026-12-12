@@ -127,7 +127,7 @@ uv run python graph/lightrag_compare.py report --out lightrag_report.md
 - `report` prints the build, latency and return-rate tables above, filled from the saved results. It needs neither Ollama nor LightRAG.
 - `build --n 100` uses more chunks.
 - `build` starts from an empty LightRAG store each time, replacing the previous one, so its build time is always a full build.
-- The 200 queries come from `experiments/results/benchmark_20260813_033105.csv`, which is in the repository.
+- The 200 queries are the benchmark queries, rebuilt from the dataset with the experiment seed (42), in the order the published run used. The first `compare` run downloads the dataset's question-answer pairs from Hugging Face if they are not cached.
 
 ### Try a single question
 

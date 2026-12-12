@@ -1,7 +1,7 @@
 # RAGScope — System Architecture
 
 > **MSc Data Science Dissertation · Leeds Beckett University · 2026**  
-> Design Science Research Artefact — Phase 2 Deliverable
+> Design Science Research artefact
 
 ---
 
@@ -28,8 +28,11 @@
   - [config/settings.py](#configsettingspy)
   - [pipeline/embeddings.py](#pipelineembeddingspy)
   - [pipeline/vectorstore.py](#pipelinevectorstorepy)
+  - [graph/build_graph.py (offline graph builder)](#graphbuild_graphpy-offline-graph-builder)
+  - [pipeline/maintenance.py and scripts/reset_data.py](#pipelinemaintenancepy-and-scriptsreset_datapy)
   - [pipeline/retrieval/dense.py](#pipelineretrievaldensepy)
   - [pipeline/retrieval/hybrid.py](#pipelineretrievalhybridpy)
+  - [pipeline/retrieval/graph.py](#pipelineretrievalgraphpy)
   - [pipeline/generation/llm\_client.py](#pipelinegenerationllm_clientpy)
   - [pipeline/generation/llama3.py and mistral.py](#pipelinegenerationllama3py-and-mistralpy)
   - [pipeline/ingestion.py](#pipelineingestionpy)
@@ -57,8 +60,8 @@ RAGScope is a modular, framework-agnostic observability and evaluation platform 
 
 The system integrates five concerns into a single cohesive platform:
 
-1. **Data preparation** — three benchmark corpora loaded, cleaned, chunked, embedded, and indexed
-2. **RAG query execution** — two LLMs × two retrieval strategies, fully instrumented
+1. **Data preparation** — the BioASQ corpus, and optionally your own documents, loaded, cleaned, chunked, embedded and indexed
+2. **RAG query execution** — any Ollama model with dense, hybrid or graph retrieval, fully instrumented (the experiment crossed two LLMs with dense and hybrid retrieval)
 3. **Real-time telemetry** — per-stage latency, token counts, and cost at every query
 4. **Automated evaluation** — RAGAS metrics and composite hallucination risk scoring
 5. **Observability interface** — interactive Streamlit dashboard and experiment analysis tooling
@@ -217,8 +220,8 @@ ragscope/
 │  │                  │   │                  │   │                       │  │
 │  │  BioASQ          │   │  Query           │   │  RAGAS Runner         │  │
 │  │  (PubMed         │──▶│  ├─ Dense Ret.   │──▶│  ├─ Context Rel.     │  │
-│  │  abstracts)      │   │  └─ Hybrid Ret.  │   │  ├─ Faithfulness     │  │
-│  │                  │   │                  │   │  ├─ Correctness       │  │
+│  │  abstracts)      │   │  ├─ Hybrid Ret.  │   │  ├─ Faithfulness     │  │
+│  │  + own documents │   │  └─ Graph Ret.   │   │  ├─ Correctness       │  │
 │  │  Clean → Chunk   │   │  LLM Generation  │   │  └─ Hallucin. Risk   │  │
 │  │  Embed → Upsert  │   │  ├─ Llama 3      │   │                       │  │
 │  └──────────────────┘   │  └─ Mistral 7B   │   └───────────┬───────────┘  │
@@ -231,11 +234,12 @@ ragscope/
 │                                     │                                      │
 │  ┌──────────────────────────────────▼───────────────────────────────────┐  │
 │  │              Streamlit Observability Dashboard                        │  │
-│  │  Live Monitor │ Comparison │ Query Explorer │ Benchmark Results │     │  │
-│  │  Knowledge Base                                                       │  │
+│  │  Live Monitor │ Query Explorer │ Benchmark Results │ Knowledge Base   │  │
 │  └──────────────────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
+
+The generators shown are the two the experiment used; any model that Ollama serves can generate (see [configuration.md](configuration.md#changing-models)). Graph retrieval and your own documents were added after the experiment ([knowledge_graph.md](knowledge_graph.md), [usage.md](usage.md#asking-questions-about-your-own-documents)).
 
 ---
 
@@ -250,7 +254,7 @@ The platform is composed of two Docker services, both defined in `docker-compose
 
 `docker/app/Dockerfile` is a two-stage build: a `builder` stage installs the locked dependencies with uv (without optional extras), and the slim `app` stage copies the resulting virtual environment and runs the dashboard. The CPU-only PyTorch build is selected for Linux in `pyproject.toml`, so the image carries no CUDA libraries.
 
-Ollama is deliberately **not** a Docker service. It runs on the host machine — the operator pulls the required models there once (`ollama pull llama3`, `ollama pull mistral`) before starting the stack — and the `ragscope` container reaches it at `http://host.docker.internal:11434` via the `extra_hosts: host.docker.internal:host-gateway` entry in the compose file. This keeps LLM inference on host compute without an extra virtualisation layer, at the cost of the host needing Ollama installed and running independently of `docker compose up`.
+Ollama is deliberately **not** a Docker service. It runs on the host machine — the operator pulls the models named in `.env` there once (for example `llama3.2:3b` and `qwen2.5:1.5b` for the CPU profile, or `llama3`, `mistral` and `qwen2.5:7b` for the research configuration) before starting the stack — and the `ragscope` container reaches it at `http://host.docker.internal:11434` via the `extra_hosts: host.docker.internal:host-gateway` entry in the compose file. This keeps LLM inference on host compute without an extra virtualisation layer, at the cost of the host needing Ollama installed and running independently of `docker compose up`.
 
 Services communicate over an internal bridge network (`ragscope_net`). The `ragscope` service depends on `chromadb` reaching a healthy state before starting, enforced by a Docker Compose `condition: service_healthy` dependency declaration. It does **not** wait on an Ollama container (there isn't one) — instead, `docker/scripts/entrypoint.sh` polls the host's Ollama HTTP API directly and fails fast with a diagnostic message if no model is available there.
 
@@ -270,19 +274,22 @@ config/settings.py
     ├── data/preprocessing/cleaner.py
     ├── data/preprocessing/chunker.py
     │       │
-    │       └── data/loaders/bioasq.py
+    │       ├── data/loaders/bioasq.py
+    │       └── data/loaders/documents.py
     │
     ├── pipeline/embeddings.py
     ├── pipeline/vectorstore.py
     │
     ├── pipeline/retrieval/dense.py ──────┐
     ├── pipeline/retrieval/hybrid.py ─────┤
+    ├── pipeline/retrieval/graph.py ──────┤
     │                                     │
     ├── pipeline/generation/llm_client.py │
     ├── pipeline/generation/llama3.py ────┤
     ├── pipeline/generation/mistral.py ───┤
     │                                     │
     ├── pipeline/ingestion.py             │
+    ├── pipeline/knowledge_base.py        │
     │                                     │
     ├── telemetry/timer.py                │
     ├── telemetry/token_counter.py        │
@@ -338,14 +345,14 @@ Ingestion is a streaming pipeline that processes documents in mini-batches to ke
 
 | Step | Module | Description |
 |---|---|---|
-| Load | `data/loaders/bioasq.py` | Download and load raw passages from HuggingFace Datasets |
-| Deduplicate | `pipeline/ingestion.py` | Track seen passage IDs in a set; skip cross-dataset duplicates |
+| Load | `data/loaders/bioasq.py`, `data/loaders/documents.py` | Download BioASQ passages from Hugging Face Datasets, or read your own PDF, text and Markdown files |
+| Deduplicate | `pipeline/ingestion.py` | Track seen passage IDs in a set and skip repeats (a defensive guard) |
 | Clean | `data/preprocessing/cleaner.py` | Strip HTML, normalise unicode, collapse whitespace |
 | Chunk | `data/preprocessing/chunker.py` | Token-bounded overlapping chunks via tiktoken |
 | Embed | `pipeline/embeddings.py` | Dense vectors using `all-MiniLM-L6-v2` (384d, L2-normalised) |
-| Upsert | `pipeline/vectorstore.py` | ChromaDB HTTP upsert (idempotent; cosine distance collection) |
+| Upsert | `pipeline/vectorstore.py` | ChromaDB upsert, embedded or over HTTP (idempotent; cosine distance collection) |
 | BM25 index | `pipeline/ingestion.py` | JSONL corpus persisted to `data/bm25_corpus.jsonl` |
-| Manifest | `pipeline/ingestion.py` | `data/ingestion_manifest.json` written for Phase 3 reporting |
+| Manifest | `pipeline/ingestion.py` | `data/ingestion_manifest.json`, with the run's statistics |
 
 **Memory profile:** peak ≈ `embed_batch_size × avg_chunk_bytes + embed_batch_size × 384 × 4 bytes`. Default `embed_batch_size=256` ≈ 2.4 MB — safe on any consumer machine.
 
@@ -365,7 +372,9 @@ user query
     ▼
 [1] Retrieve top-k chunks
     ├── dense:  embed query → ChromaDB ANN search
-    └── hybrid: dense + BM25 → Reciprocal Rank Fusion
+    ├── hybrid: dense + BM25 → Reciprocal Rank Fusion
+    └── graph:  entity seeds → Personalized PageRank → chunks
+                (fused with dense by Reciprocal Rank Fusion by default)
     │
     ▼
 [2] Build prompt
@@ -373,8 +382,9 @@ user query
     │
     ▼
 [3] LLM generation (Ollama local inference)
-    ├── Llama 3 (8B) — [INST] chat template
-    └── Mistral 7B  — [INST] / [/INST] chat template
+    ├── llama3   — Llama 3 chat template (<|begin_of_text|> … <|eot_id|>)
+    ├── mistral  — [INST] / [/INST] chat template
+    └── any other Ollama tag — generic prompt
     │
     ▼
 [4] Token counting + cost estimation
@@ -424,8 +434,8 @@ with Timer("retrieval") as t:
 | `timestamp_utc` | str | ISO-8601 UTC timestamp |
 | `query` | str | Raw query text |
 | `dataset` | str | Source benchmark dataset |
-| `llm_model` | str | `llama3` or `mistral` |
-| `retrieval_strategy` | str | `dense` or `hybrid` |
+| `llm_model` | str | The Ollama model tag, e.g. `llama3` or `mistral` |
+| `retrieval_strategy` | str | `dense`, `hybrid` or `graph` |
 | `embed_query_ms` | float | Query embedding time |
 | `vector_search_ms` | float | ChromaDB ANN search time (dense retrieval only; 0 for hybrid) |
 | `dense_search_ms` | float | Dense candidate search time (hybrid retrieval only; 0 for dense) |
@@ -444,6 +454,8 @@ with Timer("retrieval") as t:
 | `hallucination_risk` | float | Composite risk score [0, 1] |
 | `retrieved_chunks` | list | Top-k chunk IDs, texts (truncated), and scores |
 
+Graph retrieval adds its own timings (`graph_seed_ms`, `graph_traverse_ms`, `graph_score_ms`, `graph_path_ms`) and diagnostics, among them `graph_seeds_found`, `graph_subgraph_nodes` and `graph_chunks_from_graph_leg`, the number of returned chunks that only the graph found.
+
 > **Note:** `e2e_ms` includes RAGAS evaluation time, which can dominate total latency (the judge LLM call(s) routinely take several seconds to tens of seconds — often longer than retrieval and generation combined). Records written before this was corrected only sum `retrieval_ms + generation_ms` and will understate `e2e_ms` for queries that ran evaluation; the dashboard's Query Explorer flags this for older records where it's detectable.
 
 ---
@@ -452,7 +464,7 @@ with Timer("retrieval") as t:
 
 **Modules:** `evaluation/ragas_runner.py`, `evaluation/hallucination_score.py`, `evaluation/metrics.py`
 
-**RAGAS metrics** are computed using the `RAGASRunner`, which wraps the RAGAS ≥ 0.2 `EvaluationDataset` API. The auxiliary LLM judge (`settings.ragas_judge_model`, default: `qwen2.5:7b`) is held constant across all four experimental conditions to ensure metric comparability — this is a key methodological control.
+**RAGAS metrics** are computed using the `RAGASRunner`, which wraps the RAGAS ≥ 0.2 `EvaluationDataset` API. The auxiliary LLM judge (`settings.ragas_judge_model`, default: `qwen2.5:7b`) is held constant across all four experimental conditions to ensure metric comparability — this is a key methodological control. An evaluation makes seven judge calls: two for context relevance, two for faithfulness and three for answer correctness. `RAGAS_RELEVANCE_JUDGE_MODEL` can give context relevance its own judge, and `RAGAS_MAX_WORKERS` limits how many calls run at once; the CPU profile uses both ([configuration.md](configuration.md#settings)).
 
 The judge LLM is routed through local Ollama via `langchain_ollama.ChatOllama`, rebuilt fresh on every `evaluate()` call rather than cached on the runner. `ChatOllama` opens its async HTTP client once at construction, but `ragas.evaluate()` runs each call inside its own `asyncio.run(...)` (a new event loop every time); a cached client's connections stay bound to whichever loop first used them, so a shared instance across calls fails with `RuntimeError: Event loop is closed` on the second and every subsequent call. Building a new `ChatOllama` per call keeps it bound to the loop that will actually use it.
 
@@ -533,12 +545,12 @@ HuggingFace Hub / Local Cache
           │
           ▼
   pipeline/vectorstore.py
-  ChromaDB HTTP upsert
+  ChromaDB upsert (embedded or server)
   (cosine distance, HNSW index)
           │
           ▼
   data/ingestion_manifest.json
-  (Phase 3 deliverable)
+  (run statistics)
 ```
 
 ### Query Execution Data Flow
@@ -586,6 +598,8 @@ pipeline/vectorstore.py                     │
                RAGResult returned
 ```
 
+Graph retrieval (`pipeline/retrieval/graph.py`) is a third path: it matches the query to entities in the knowledge graph, runs Personalized PageRank around them and scores the chunks those entities came from, then fuses that ranking with the dense one by default ([knowledge_graph.md](knowledge_graph.md#how-graph-retrieval-works)). Generation goes through `pipeline/generation/llama3.py` or `mistral.py` for those two tags, and through the generic `OllamaClient` for any other.
+
 ---
 
 ## Component Reference
@@ -619,7 +633,7 @@ pipeline/vectorstore.py                     │
 
 | Symbol | Type | Description |
 |---|---|---|
-| `VectorStore` | class | ChromaDB HTTP client wrapper |
+| `VectorStore` | class | ChromaDB client wrapper: in-process (`PersistentClient`, `CHROMA_MODE=embedded`) or a server (`HttpClient`, `CHROMA_MODE=http`) |
 | `.add_chunks(chunks, embeddings)` | method | Batch upsert; idempotent by chunk_id |
 | `.query(query_embedding, top_k)` | method | Cosine ANN search; returns `list[RetrievedChunk]` |
 | `.count()` | method | Total chunks in the collection |
@@ -700,6 +714,17 @@ rrf_score(chunk) = dense_weight × 1/(60 + dense_rank)
 
 ---
 
+### `pipeline/retrieval/graph.py`
+
+| Symbol | Type | Description |
+|---|---|---|
+| `GraphRetriever` | class | Entity seeding, Personalized PageRank and chunk scoring, optionally fused with dense retrieval |
+| `.retrieve(query, top_k)` | method | Returns `(chunks, telemetry_dict)`; the telemetry includes the path the walk took, for the dashboard |
+
+**Telemetry keys:** `strategy`, `fuse_dense`, `embed_query_ms`, `dense_search_ms`, `graph_seed_ms`, `graph_traverse_ms`, `graph_score_ms`, `rrf_fusion_ms`, `retrieval_ms`, `graph_seeds_found`, `graph_subgraph_nodes`, `graph_subgraph_edges`, `graph_candidate_chunks`, `graph_chunks_from_graph_leg` and `graph_path`, among others. How it works and its settings are in [knowledge_graph.md](knowledge_graph.md).
+
+---
+
 ### `pipeline/generation/llm_client.py`
 
 | Symbol | Type | Description |
@@ -709,7 +734,7 @@ rrf_score(chunk) = dense_weight × 1/(60 + dense_rank)
 | `GenerationResponse` | dataclass | `text`, `model`, `prompt_tokens`, `completion_tokens`, `generation_ms`, `raw` |
 | `GenerationResponse.estimated_cost` | property | USD cost from configurable token rates |
 
-**Retry policy:** 3 attempts with exponential backoff (2–10s) on `httpx.HTTPError` or `httpx.TimeoutException` via `tenacity`.
+**Retry policy:** 3 attempts with exponential backoff (2–10 s) via `tenacity`, on timeouts, connection errors and Ollama 5xx responses (for example when its model process runs out of memory). 4xx errors are not retried.
 
 **System prompt:** instructs the model to answer only from retrieved context, discard prior knowledge, and express uncertainty if the context is insufficient.
 
@@ -820,7 +845,7 @@ class Timer:
 | `.evaluate(query, answer, contexts, ground_truth)` | method | Returns `dict` with three RAGAS metric scores |
 | `get_ragas_runner()` | function | Module-level singleton |
 
-**Judge model:** `settings.ragas_judge_model` (default `qwen2.5:7b`). Held constant across all four experimental conditions as a methodological control. RAGAS uses `langchain_ollama.ChatOllama` for LLM calls, rebuilt fresh per `evaluate()` call (see Stage 4 above for why — a cached client's async connections break across `ragas.evaluate()`'s per-call event loops). Embeddings for answer correctness use the pipeline's own `all-MiniLM-L6-v2` model via a small `Embeddings` adapter (`_SentenceTransformerEmbeddings`), not `OllamaEmbeddings` against the judge model — `qwen2.5:7b` is a chat model and Ollama's embeddings endpoint rejects it.
+**Judge model:** `settings.ragas_judge_model` (default `qwen2.5:7b`); `settings.ragas_relevance_judge_model`, when set, scores context relevance only. Held constant across all four experimental conditions as a methodological control. RAGAS uses `langchain_ollama.ChatOllama` for LLM calls, rebuilt fresh per `evaluate()` call (see Stage 4 above for why — a cached client's async connections break across `ragas.evaluate()`'s per-call event loops). Embeddings for answer correctness use the pipeline's own `all-MiniLM-L6-v2` model via a small `Embeddings` adapter (`_SentenceTransformerEmbeddings`), not `OllamaEmbeddings` against the judge model — `qwen2.5:7b` is a chat model and Ollama's embeddings endpoint rejects it.
 
 ---
 
@@ -903,7 +928,7 @@ Typer CLI application. Reads a benchmark CSV and writes a Markdown report with f
 
 **Pure-Python statistics.** `evaluation/metrics.py` has no numpy or scipy dependency. Cohen's d and Pearson r are implemented from first principles using only the standard library. This makes the module testable without the full ML stack and documents the statistical formulae explicitly.
 
-**Modularity over convenience.** Dense and hybrid retrievers, Llama 3 and Mistral clients, and all three dataset loaders are independent modules that share a consistent interface. Swapping a component requires changing one constructor argument, not rewriting pipeline logic.
+**Modularity over convenience.** Dense, hybrid and graph retrievers, the generator clients, and the BioASQ and document loaders are independent modules that share a consistent interface. Swapping a component requires changing one constructor argument, not rewriting pipeline logic.
 
 ---
 
@@ -938,6 +963,7 @@ All settings live in `.env` (start from `.env.example` for CPU-only machines or 
 | `RETRIEVAL_STRATEGY` | `hybrid` | `RAGPipeline` default |
 | `TOP_K` | `5` | Both retrievers |
 | `HYBRID_DENSE_WEIGHT` | `0.6` | `HybridRetriever` RRF |
+| `GRAPH_FUSE_DENSE` | `true` | `GraphRetriever`: fuse with dense retrieval, or graph only |
 | `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | `EmbeddingGenerator`; also backs `RAGASRunner`'s answer-correctness embeddings |
 | `CHROMA_MODE` | `http` | `VectorStore`: `embedded` (in-process, `CHROMA_PATH`) or `http` (server) |
 | `CHROMA_HOST` | `chromadb` | `VectorStore` (http mode) |
@@ -956,7 +982,7 @@ All settings live in `.env` (start from `.env.example` for CPU-only machines or 
 
 - Barnett et al. (2024) — Seven failure points when engineering a RAG system
 - Cormack, G.V., Clarke, C.L.A. and Buettcher, S. (2009) — Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods, *SIGIR 2009*
-- Es et al. (2023) — RAGAS: Automated Evaluation of Retrieval Augmented Generation
+- Es et al. (2024) — RAGAS: Automated Evaluation of Retrieval Augmented Generation, *EACL 2024: System Demonstrations*
 - Hevner et al. (2004) — Design Science in Information Systems Research, *MIS Quarterly* 28(1)
 - Karpukhin et al. (2020) — Dense Passage Retrieval for Open-Domain Question Answering, *EMNLP 2020*
 - Lewis et al. (2020) — Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks, *NeurIPS 2020*

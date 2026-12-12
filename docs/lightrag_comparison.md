@@ -35,6 +35,7 @@ Both systems get the same input and models:
 1. **The sample graph is the live BioASQ graph.** The comparison reads `data/graph/graph.json`. It ships with the prebuilt index (`scripts/fetch_index.py`), or `graph/build_graph.py` builds it. If you have since built the whole corpus, the selected chunks are the same, but the cut-down graph may differ slightly. Restore the sample graph for an exact rerun.
 2. **Ollama is running, with `llama3.2` pulled** and its default one-call-at-a-time serving (`OLLAMA_NUM_PARALLEL` unset). The published timings were measured that way. The script sends LightRAG two requests at a time; more only turned waiting into timeouts.
 3. **No install is needed.** LightRAG is not a project dependency: `uv run --with` adds it for the one command. The OpenTelemetry pin keeps the version ChromaDB needs.
+4. **The queries come from the dataset.** `compare` rebuilds the 200 benchmark queries with the experiment seed, in the order the published run used, so it needs no results file. The first run downloads the dataset's question–answer pairs from Hugging Face if they are not cached.
 
 **Run it**
 
