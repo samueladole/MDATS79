@@ -117,9 +117,8 @@ def setup_advice(cfg: Settings, gpu: GpuInfo | None) -> list[str]:
             )
         if cfg.embedding_device == "cpu" and gpu.embedding_device:
             advice.append(
-                f"Set EMBEDDING_DEVICE={gpu.embedding_device} in .env to embed your "
-                "own documents faster. Keep cpu to rebuild the published index "
-                "exactly as it was built."
+                f"Set EMBEDDING_DEVICE={gpu.embedding_device} in .env to embed on the "
+                "GPU, which is faster for ingestion. Retrieval is the same either way."
             )
     elif uses_research_models(cfg):
         advice.append(

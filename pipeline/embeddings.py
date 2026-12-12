@@ -16,12 +16,21 @@ is loaded once per process and reused across all ingestion and query calls.
 
 from __future__ import annotations
 
-import torch
 import numpy as np
+import torch
 from loguru import logger
 from sentence_transformers import SentenceTransformer
 
 from config.settings import settings
+
+
+def _device_available(device: str) -> bool:
+    """Whether PyTorch can run on ``device`` ('cpu', 'mps' or 'cuda') here."""
+    if device == "mps":
+        return bool(torch.backends.mps.is_available())
+    if device == "cuda":
+        return bool(torch.cuda.is_available())
+    return True
 
 
 class EmbeddingGenerator:
@@ -33,7 +42,8 @@ class EmbeddingGenerator:
     model_name : SentenceTransformer model name or path.
                  Defaults to ``settings.embedding_model``.
     device     : Inference device — ``"cpu"``, ``"cuda"``, or ``"mps"``.
-                 Defaults to ``settings.embedding_device``.
+                 Defaults to ``settings.embedding_device``. A GPU device that
+                 PyTorch cannot use here falls back to the CPU, with a warning.
     batch_size : Number of texts encoded per forward pass. Default 64.
     """
 
@@ -45,6 +55,11 @@ class EmbeddingGenerator:
     ) -> None:
         self.model_name = model_name or settings.embedding_model
         self.device = device or settings.embedding_device
+        if not _device_available(self.device):
+            logger.warning(
+                f"Embedding device '{self.device}' is not available here; using the CPU."
+            )
+            self.device = "cpu"
         self.batch_size = batch_size
 
         logger.info(f"Loading embedding model '{self.model_name}' on device '{self.device}' …")
@@ -121,5 +136,7 @@ def get_embedding_generator() -> EmbeddingGenerator:
     """Return the module-level singleton, initialising it on first call."""
     global _generator
     if _generator is None:
-        _generator = EmbeddingGenerator(device=torch.device("mps") if torch.backends.mps.is_available() else None)
+        # Device from EMBEDDING_DEVICE. Until December 2026 this forced "mps"
+        # whenever an Apple GPU was present, ignoring the setting.
+        _generator = EmbeddingGenerator()
     return _generator

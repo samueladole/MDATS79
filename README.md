@@ -124,7 +124,7 @@ uv run python experiments/analyse_results.py --input experiments/results/benchma
   --output experiments/results/analysis_report.md
 ```
 
-Generation uses temperature 0 and seed 42, the judge uses temperature 0, and queries are sampled and ordered with seed 42. Keep `EMBEDDING_DEVICE=cpu`, as the published index was built on the CPU. Two sources of variation remain: LLM judges can score the same input differently across runs, and approximate vector search reproduces the published top-5 passages for 199 or 200 of the 200 queries (see [Limitations](#limitations)). The results folder is git-ignored; the commands above regenerate it.
+Generation uses temperature 0 and seed 42, the judge uses temperature 0, and queries are sampled and ordered with seed 42. The embedding device does not matter: CPU and GPU query embeddings retrieve the same top-5 passages, in the same order, for all 200 queries. Two sources of variation remain: LLM judges can score the same input differently across runs, and approximate vector search reproduces the published top-5 passages for 199 or 200 of the 200 queries (see [Limitations](#limitations)). The results folder is git-ignored; the commands above regenerate it.
 
 ## Using RAGScope
 

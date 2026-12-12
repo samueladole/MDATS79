@@ -147,3 +147,44 @@ def test_failing_nvidia_smi_counts_as_no_gpu(monkeypatch, fresh_detect):
 
     monkeypatch.setattr(hardware.subprocess, "run", broken)
     assert hardware.detect_gpu() is None
+
+
+# ── Embedding device ─────────────────────────────────────────────────────────
+
+
+@pytest.fixture
+def fake_sentence_transformer(monkeypatch):
+    """Record the device the embedder asks for, without loading a model."""
+    from pipeline import embeddings
+
+    seen = {}
+
+    class FakeModel:
+        def __init__(self, name, device):
+            seen["device"] = device
+
+        def get_sentence_embedding_dimension(self):
+            return 384
+
+    monkeypatch.setattr(embeddings, "SentenceTransformer", FakeModel)
+    monkeypatch.setattr(embeddings, "_generator", None)
+    return seen
+
+
+@pytest.mark.parametrize("device", ["cpu", "mps"])
+def test_shared_embedder_follows_the_setting(monkeypatch, fake_sentence_transformer, device):
+    from pipeline import embeddings
+
+    monkeypatch.setattr(embeddings.settings, "embedding_device", device)
+    monkeypatch.setattr(embeddings, "_device_available", lambda d: True)
+    assert embeddings.get_embedding_generator().device == device
+    assert fake_sentence_transformer["device"] == device
+
+
+def test_unavailable_gpu_falls_back_to_the_cpu(monkeypatch, fake_sentence_transformer):
+    from pipeline import embeddings
+
+    monkeypatch.setattr(embeddings.settings, "embedding_device", "cuda")
+    monkeypatch.setattr(embeddings, "_device_available", lambda d: d == "cpu")
+    assert embeddings.EmbeddingGenerator().device == "cpu"
+    assert fake_sentence_transformer["device"] == "cpu"

@@ -45,7 +45,9 @@ The settings most often changed:
 
 The knowledge-graph settings (`GRAPH_PATH`, `GRAPH_NODE_CHUNKS_PATH`, `GRAPH_FUSE_DENSE`) are described in [knowledge_graph.md](knowledge_graph.md#settings). See the comments in either `.env` file for the rest.
 
-**Embedding on a GPU.** `EMBEDDING_DEVICE=mps` embeds about twice as fast as the CPU on an Apple M5 (the full corpus in 1.4 instead of 2.8 minutes). GPU arithmetic can change vectors in their last digits, though, so the prebuilt index and the published results use `cpu`, and queries are embedded on the same device as the index. Use a GPU when you rebuild for your own purposes or index your own documents. Keep `cpu` when reproducing the published numbers.
+**Embedding on a GPU.** `EMBEDDING_DEVICE=mps` or `cuda` embeds on the GPU, which speeds up ingestion. A device PyTorch cannot use falls back to the CPU, with a warning. GPU arithmetic changes vectors only in their last digits: CPU and Apple GPU query embeddings differ by at most 2.2 × 10⁻⁷, and they retrieve the same five passages, in the same order, for all 200 published and all 200 oncology benchmark questions.
+
+Until December 2026, RAGScope ignored this setting on Apple silicon and always embedded on the GPU there. The published index was built and the published benchmark run on an Apple M5, so both were most likely embedded on its GPU. By the measurement above, this makes no difference to retrieval.
 
 **Docker and local hostnames.** `CHROMA_HOST` is the Compose service name (`chromadb`) inside Docker and `localhost` when running locally. `OLLAMA_BASE_URL` differs the other way: `host.docker.internal` inside Docker, because Ollama always runs on the host, and `localhost` locally. Compose sets both for the containers.
 

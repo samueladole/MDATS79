@@ -192,7 +192,7 @@ Passages are split into overlapping chunks using the `tiktoken` tokeniser (`cl10
 | Embedding dimension | 384 |
 | Max sequence length | 256 tokens |
 | Normalisation | L2-normalised (cosine similarity == dot product) |
-| Device | Configurable: `cpu` / `cuda` / `mps` |
+| Device | `EMBEDDING_DEVICE`: `cpu` / `cuda` / `mps` (an unavailable GPU falls back to `cpu`) |
 | Batch size | 64 (default) |
 
 L2 normalisation is applied to all embeddings so that cosine similarity reduces to a simple dot product, which ChromaDB uses internally for efficient HNSW search.
