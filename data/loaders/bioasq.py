@@ -62,6 +62,7 @@ from __future__ import annotations
 
 import ast
 import random
+import re
 from pathlib import Path
 
 from datasets import load_dataset
@@ -312,3 +313,118 @@ def _build_role_pools(seed: int) -> dict[str, list[dict]]:
         "phase_a_single": phase_a_single_pool,
         "phase_a_multi": phase_a_multi_pool,
     }
+
+
+# ── Oncology benchmark (breast cancer as a subgroup) ─────────────────────────
+#
+# A second benchmark for the niche study: 200 cancer-related questions, with
+# every breast-cancer question included and reported as its own subgroup. The
+# published 200-query benchmark above is unchanged.
+#
+# The oncology pool has only 10 short-answer (factoid) questions, so the
+# published 60/40/100 split cannot be reproduced. The four roles are kept, with
+# the shortfall moved to yes/no and summary.
+
+ONCOLOGY_PATTERN = re.compile(
+    r"cancer|tumou?r|carcinoma|oncolog|neoplas|malignan|leukemia|leukaemia|lymphoma"
+    r"|melanoma|sarcoma|glioma|metasta|chemotherap",
+    re.IGNORECASE,
+)
+#: Breast terms. Some questions name only a gene or drug (BRCA1, tamoxifen) and
+#: no cancer term, so the oncology pool is the union of both patterns.
+BREAST_PATTERN = re.compile(
+    r"breast|mammary|brca|her2|tamoxifen|trastuzumab|ductal carcinoma", re.IGNORECASE
+)
+
+ONCOLOGY_QUOTAS = {
+    "factoid": 10,
+    "yesno": 65,
+    "single_relevant": 30,
+    "multi_relevant": 30,
+    "summary": 65,
+}
+
+
+def load_oncology_queries(seed: int | None = None) -> list[dict]:
+    """
+    The 200-question oncology benchmark, in a fixed shuffled order.
+
+    Records have the same schema as the published benchmark's, with the same
+    ``query_type`` and ``dataset`` labels, plus ``subgroup``: ``"breast"`` for
+    the breast-cancer questions, else ``"oncology"``.
+
+    Selection, with one seeded shuffle of each pool:
+
+    * Every role takes the breast questions in its pool first, so all of them
+      are included, then fills its quota with other oncology questions.
+    * Long-answer questions go to Phase A before summary: only 41 of them have
+      a single relevant passage, and summary drawing first could leave Phase A
+      short of its 30.
+    """
+    seed = seed if seed is not None else settings.experiment_random_seed
+    ds = load_dataset(DATASET_NAME, name=QA_CONFIG, cache_dir=str(CACHE_DIR))
+
+    pools: dict[str, list[dict]] = {"factoid": [], "yesno": [], "single": [], "multi": []}
+    for example in ds["test"]:
+        question = clean(example.get("question", ""))
+        answer = clean(example.get("answer", ""))
+        if not question or not answer:
+            continue
+        breast = bool(BREAST_PATTERN.search(question))
+        if not (breast or ONCOLOGY_PATTERN.search(question)):
+            continue
+        try:
+            relevant_ids = [str(pid) for pid in ast.literal_eval(example["relevant_passage_ids"])]
+        except (ValueError, SyntaxError):
+            continue
+        if not relevant_ids:
+            continue
+
+        record = {
+            "id": str(example["id"]),
+            "query": question,
+            "answers": [answer],
+            "relevant_passage_ids": relevant_ids,
+            "subgroup": "breast" if breast else "oncology",
+        }
+        if len(answer.split()) <= FACTOID_MAX_WORDS:
+            pools["factoid"].append(record)
+        elif answer.lower().startswith(("yes", "no")):
+            pools["yesno"].append(record)
+        else:
+            pools["single" if len(relevant_ids) == 1 else "multi"].append(record)
+
+    rng = random.Random(seed)
+    for name in ("factoid", "yesno", "single", "multi"):
+        rng.shuffle(pools[name])
+        # Stable sort: breast questions first, each group still in shuffled order.
+        pools[name].sort(key=lambda r: r["subgroup"] != "breast")
+
+    def take(pool: list[dict], n: int, query_type: str, dataset: str) -> list[dict]:
+        if len(pool) < n:
+            raise ValueError(f"Oncology pool has {len(pool)} {query_type} questions, needs {n}.")
+        return [{**r, "query_type": query_type, "dataset": dataset} for r in pool[:n]]
+
+    q = ONCOLOGY_QUOTAS
+    single = take(pools["single"], q["single_relevant"], "single_relevant", "bioasq_phase_a")
+    multi = take(pools["multi"], q["multi_relevant"], "multi_relevant", "bioasq_phase_a")
+    # Summary draws from the long-answer questions Phase A left, breast first.
+    leftover = pools["single"][len(single) :] + pools["multi"][len(multi) :]
+    rng.shuffle(leftover)
+    leftover.sort(key=lambda r: r["subgroup"] != "breast")
+
+    result = (
+        take(pools["factoid"], q["factoid"], "factoid", "bioasq_factoid")
+        + take(pools["yesno"], q["yesno"], "yesno", "bioasq_summary")
+        + single
+        + multi
+        + take(leftover, q["summary"], "summary", "bioasq_summary")
+    )
+    rng.shuffle(result)
+
+    n_breast = sum(r["subgroup"] == "breast" for r in result)
+    logger.info(
+        f"Oncology benchmark: {len(result)} questions ({n_breast} breast), "
+        f"from {sum(map(len, pools.values()))} in the pool."
+    )
+    return result

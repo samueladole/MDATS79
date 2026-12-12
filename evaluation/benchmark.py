@@ -54,6 +54,19 @@ def load_benchmark(seed: int | None = None) -> list[dict]:
     return benchmark
 
 
+def load_oncology_benchmark(seed: int | None = None) -> list[dict]:
+    """
+    The 200-question oncology benchmark, with breast cancer as a subgroup.
+
+    See ``data.loaders.bioasq.load_oncology_queries`` for how it is drawn.
+    """
+    seed = seed if seed is not None else settings.experiment_random_seed
+    return bioasq_loader.load_oncology_queries(seed=seed)
+
+
+BENCHMARKS = {"published": load_benchmark, "oncology": load_oncology_benchmark}
+
+
 def run_benchmark(
     pipeline,
     queries: list[dict],
@@ -67,23 +80,29 @@ def run_benchmark(
     ----------
     pipeline         : An initialised ``RAGPipeline`` instance.
     queries          : Query list from ``load_benchmark()``.
-    checkpoint_path  : Optional path to persist completed record IDs.
-                       Enables ``--resume`` functionality.
-    resume           : If True, skip queries already in the checkpoint.
+    checkpoint_path  : Optional path where every completed record is saved
+                       after each query. Enables ``--resume``.
+    resume           : If True, keep the records in the checkpoint and run
+                       only the queries it lacks.
 
     Returns
     -------
     list[dict]
         List of telemetry record dicts, one per query.
     """
-    completed_ids: set[str] = set()
-    if resume and checkpoint_path and checkpoint_path.exists():
-        import orjson
-
-        completed_ids = set(orjson.loads(checkpoint_path.read_bytes()))
-        logger.info(f"Resuming: {len(completed_ids)} queries already completed.")
+    import orjson
 
     results: list[dict] = []
+    if resume and checkpoint_path and checkpoint_path.exists():
+        saved = orjson.loads(checkpoint_path.read_bytes())
+        if saved and not isinstance(saved[0], dict):
+            # Older checkpoints held only query IDs, so their answers are lost.
+            logger.warning("Checkpoint holds IDs only, not results; rerunning those queries.")
+        else:
+            results = saved
+            logger.info(f"Resuming: {len(results)} queries already completed.")
+    completed_ids = {r["query_id"] for r in results}
+
     failed: list[str] = []
 
     for q in tqdm(queries, desc="Benchmark", unit="query", file=sys.stdout):
@@ -106,6 +125,7 @@ def run_benchmark(
                 "query": q["query"],
                 "dataset": q.get("dataset", ""),
                 "query_type": q.get("query_type", ""),
+                "subgroup": q.get("subgroup", ""),
                 "ground_truth": ground_truth or "",
                 "answer": result.answer,
                 "context_relevance": result.context_relevance,
@@ -130,11 +150,11 @@ def run_benchmark(
             results.append(record)
             completed_ids.add(qid)
 
-            # Persist checkpoint after each query
+            # Save every result so far after each query
             if checkpoint_path:
-                import orjson
-
-                checkpoint_path.write_bytes(orjson.dumps(list(completed_ids)))
+                checkpoint_path.write_bytes(
+                    orjson.dumps(results, option=orjson.OPT_SERIALIZE_NUMPY)
+                )
 
         except Exception as exc:
             logger.error(f"Query {qid} failed: {exc}")
