@@ -20,6 +20,12 @@ Dataset
   4,719 question/answer pairs with relevance judgements
   (``relevant_passage_ids``), which is enough to reconstruct a
   dissertation-scale benchmark without a multi-million-document ingest.
+* 12,220 of the 40,221 passages are the placeholder string ``"nan"`` and
+  29 more are bare citation lines; ``is_meaningful`` drops all 12,249,
+  leaving 27,972 passages. Relevance judgements still point at the dropped
+  passages: 333 of the 4,719 questions have none of their relevant passages
+  in the corpus, and 3,218 more have only some, so retrieval cannot find
+  every relevant passage, and for those 333 cannot find any.
 
 Role mapping
 ------------
@@ -47,8 +53,9 @@ return overlapping queries:
 
 Usage in this research
 -----------------------
-* All 40,221 corpus passages indexed into ChromaDB (already a bounded,
-  dissertation-appropriate size — no further subsampling needed).
+* All 27,972 passages that survive cleaning are indexed into ChromaDB
+  (30,850 chunks; already a bounded, dissertation-appropriate size, so no
+  further subsampling).
 * 200 queries total (60 Phase A + 40 factoid + 100 summary), a split
   weighted toward the summary role since multi-document synthesis is
   the most demanding condition for faithfulness and the most
@@ -108,8 +115,9 @@ def load_corpus(seed: int | None = None) -> list[dict]:
     Parameters
     ----------
     seed : Unused (kept for interface parity with the other loaders —
-           the full corpus is always returned, since 40,221 passages is
-           already a bounded, dissertation-appropriate size).
+           every passage that survives cleaning is returned: 27,972 of
+           the 40,221, which is already a bounded, dissertation-appropriate
+           size).
     """
     logger.info("Loading BioASQ corpus (full text-corpus config) …")
 
@@ -332,9 +340,29 @@ ONCOLOGY_PATTERN = re.compile(
 )
 #: Breast terms. Some questions name only a gene or drug (BRCA1, tamoxifen) and
 #: no cancer term, so the oncology pool is the union of both patterns.
+#: "breast" also matches breastfeeding and breast-milk questions: 8 of the 39
+#: "breast" questions are about lactation, not cancer. The pattern is left as
+#: it is because changing it changes which 200 questions are drawn; analyses
+#: separate those 8 with ``LACTATION_PATTERN``.
 BREAST_PATTERN = re.compile(
     r"breast|mammary|brca|her2|tamoxifen|trastuzumab|ductal carcinoma", re.IGNORECASE
 )
+#: Breastfeeding and breast-milk questions, which ``BREAST_PATTERN`` also matches.
+LACTATION_PATTERN = re.compile(
+    r"breast[- ]?(?:feed|fed|milk)|nursing mother|lactat", re.IGNORECASE
+)
+
+
+def analysis_subgroup(query: str, subgroup: str) -> str:
+    """
+    The subgroup to report a question under: ``"breastfeeding"`` for a
+    ``"breast"`` question about lactation, else ``subgroup`` unchanged.
+
+    Selection still uses ``subgroup``; this only relabels for analysis.
+    """
+    if subgroup == "breast" and LACTATION_PATTERN.search(query):
+        return "breastfeeding"
+    return subgroup
 
 ONCOLOGY_QUOTAS = {
     "factoid": 10,

@@ -139,3 +139,20 @@ def test_old_id_only_checkpoint_reruns_those_queries(tmp_path):
     results = run_benchmark(pipeline, _queries(2), checkpoint_path=checkpoint, resume=True)
     assert pipeline.asked == ["q0", "q1"]
     assert len(results) == 2
+
+
+@pytest.mark.parametrize(
+    "query, subgroup, expected",
+    [
+        ("Can breastfeeding confer protection from type I diabetes?", "breast", "breastfeeding"),
+        ("What is the origin of human breast milk bacteria?", "breast", "breastfeeding"),
+        ("Is codeine safe for breast-fed infants?", "breast", "breastfeeding"),
+        ("Which drugs reach nursing mothers' infants?", "breast", "breastfeeding"),
+        ("Is sacituzumab govitecan effective for breast cancer?", "breast", "breast"),
+        ("List the proteins defining the triple negative breast cancer.", "breast", "breast"),
+        # Only "breast" questions are relabelled.
+        ("Does lactate dehydrogenase predict lymphoma outcome?", "oncology", "oncology"),
+    ],
+)
+def test_analysis_subgroup_separates_lactation_questions(query, subgroup, expected):
+    assert bioasq.analysis_subgroup(query, subgroup) == expected
