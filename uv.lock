@@ -394,7 +394,7 @@ name = "build"
 version = "1.4.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "os_name == 'nt' and sys_platform != 'linux'" },
+    { name = "colorama", marker = "os_name == 'nt'" },
     { name = "packaging" },
     { name = "pyproject-hooks" },
 ]
@@ -3862,6 +3862,7 @@ dependencies = [
     { name = "python-dotenv" },
     { name = "ragas" },
     { name = "rank-bm25" },
+    { name = "scipy" },
     { name = "sentence-transformers" },
     { name = "statsmodels" },
     { name = "streamlit" },
@@ -3909,6 +3910,7 @@ requires-dist = [
     { name = "python-dotenv", specifier = ">=1.0.1" },
     { name = "ragas", specifier = ">=0.4.3" },
     { name = "rank-bm25", specifier = ">=0.2.2" },
+    { name = "scipy", specifier = ">=1.17" },
     { name = "sentence-transformers", specifier = ">=3.0.0" },
     { name = "statsmodels", specifier = ">=0.14.6" },
     { name = "streamlit", specifier = ">=1.35.0" },

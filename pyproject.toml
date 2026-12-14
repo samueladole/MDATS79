@@ -68,6 +68,7 @@ dependencies = [
     "orjson>=3.10.0",
     "statsmodels>=0.14.6",
     "networkx>=3.0", # Graph retrieval (reads the prebuilt knowledge graph)
+    "scipy>=1.17",
 ]
 
 # ── Optional / extras ─────────────────────────────────────────────────────────
