@@ -19,6 +19,16 @@ build/
 .env.*
 !.env.example
 !.env.research.example
+# Deployment logins (bcrypt hashes), see docs/deployment_azure.md
+docker/caddy/users.caddy
+
+# Terraform (deploy/azure): provider cache, state and your values. State holds
+# resource details; keep the lock file, which pins provider checksums.
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+crash.log
 
 # ── Large data and model files ────────────────────────────────────────────────
 data/raw/

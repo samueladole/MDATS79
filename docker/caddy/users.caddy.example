@@ -1,0 +1,5 @@
+# Copy to users.caddy (not committed) and replace the example line.
+# One login per line: a username, a space, then the bcrypt hash from
+#   docker run --rm -it caddy:2.11.9 caddy hash-password
+# Restart Caddy after a change: docker compose ... restart caddy
+reviewer $2a$14$REPLACE_WITH_THE_HASH_FROM_caddy_hash-password
