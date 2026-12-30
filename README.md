@@ -198,6 +198,7 @@ The tests replace the models and the vector store with mocks and stubs, so they 
 | Document | Contents |
 |---|---|
 | [docs/installation.md](docs/installation.md) | Docker and local installation, and the Docker reference |
+| [docs/deployment_azure.md](docs/deployment_azure.md) | Deploying to an Azure VM behind HTTPS, a login and a rate limit, with Terraform or the Azure CLI |
 | [docs/configuration.md](docs/configuration.md) | Settings, CPU performance, changing models, and how the CPU models were chosen |
 | [docs/usage.md](docs/usage.md) | The dashboard, benchmark runs, and your own documents |
 | [docs/architecture.md](docs/architecture.md) | Modules, data flow, technology stack and repository layout |
