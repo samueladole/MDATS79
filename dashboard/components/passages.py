@@ -75,8 +75,8 @@ def source_line(chunk_id: str, meta: dict) -> tuple[str, str]:
             f"**Source:** PubMed abstract [{doc}]({url}){part_txt} · BioASQ benchmark corpus",
         )
     if doc.startswith("doc-"):  # your documents, from an older record without metadata
-        page = re.search(r"-p(\d+)$", doc)
-        where = f"page {page.group(1)}" if page else doc
+        page_match = re.search(r"-p(\d+)$", doc)
+        where = f"page {page_match.group(1)}" if page_match else doc
         return f"Your document, {where}", f"**Source:** one of your documents, {where}"
     return chunk_id, f"**Source:** `{chunk_id}`"
 

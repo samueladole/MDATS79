@@ -60,6 +60,7 @@ import warnings
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+from typing import Any
 
 warnings.filterwarnings("ignore")
 sys.path.insert(0, str(Path(__file__).parent))
@@ -471,7 +472,7 @@ def _extract_and_publish(args, chunks, scope, label, corpus_size) -> int:
     return 0
 
 
-run_pipeline = None  # imported in main(), so --publish-only works without docling-graph
+run_pipeline: Any = None  # imported in main(), so --publish-only works without docling-graph
 
 if __name__ == "__main__":
     sys.exit(main())

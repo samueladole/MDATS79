@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from typing import cast
 
 import pandas as pd
 import streamlit as st
@@ -119,13 +120,13 @@ run_btn = st.button(
 )
 
 if st.session_state.pipeline_running:
-    from pipeline.rag import RAGPipeline
+    from pipeline.rag import RAGPipeline, RetrievalChoice
 
     try:
         with st.spinner("Retrieving context and generating the answer …"):
             pipeline = RAGPipeline(
                 llm_model=llm_choice,
-                retrieval_strategy=retrieval_choice,
+                retrieval_strategy=cast(RetrievalChoice, retrieval_choice),
                 top_k=top_k,
                 run_evaluation=run_eval,
                 knowledge_base=knowledge_base,

@@ -32,7 +32,8 @@ def _gradient_rgb(value: float, invert: bool = False) -> tuple[int, int, int]:
     for (p0, c0), (p1, c1) in itertools.pairwise(stops):
         if p0 <= v <= p1:
             t = (v - p0) / (p1 - p0)
-            return tuple(round(c0[i] + (c1[i] - c0[i]) * t) for i in range(3))
+            r, g, b = (round(c0[i] + (c1[i] - c0[i]) * t) for i in range(3))
+            return (r, g, b)
     return (149, 165, 166)
 
 

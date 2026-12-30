@@ -76,8 +76,8 @@ def evaluate(label: str, judge: str, cpu: bool) -> None:
         calls["n"] += 1
         return await original(self, *a, **k)
 
-    LangchainLLMWrapper.agenerate_text = counted
-    embeddings = RAGASRunner._build_embeddings(None)
+    LangchainLLMWrapper.agenerate_text = counted  # type: ignore[method-assign]
+    embeddings = RAGASRunner._build_embeddings(None)  # type: ignore[arg-type]
 
     def one(item):
         extra = {"num_gpu": 0} if cpu else {}

@@ -277,7 +277,7 @@ with tab_chunks:
                 )
                 st.caption(caption + " Select a row to read the chunk.")
             with detail_col:
-                picked = event.selection.rows if event and event.selection else []
+                picked = event.selection.rows if event and event.selection else []  # type: ignore[attr-defined]
                 if not picked:
                     st.info(
                         "Select a row to see the full chunk and its metadata.",
@@ -571,7 +571,7 @@ with tab_graph:
                 key=f"kg_table_{kb.name}_{term}_{type_choice}",
             )
             st.caption(f"{len(shown):,} shown, most-connected first. Select one to explore it.")
-            rows = table.selection.rows if table and table.selection else []
+            rows = table.selection.rows if table and table.selection else []  # type: ignore[attr-defined]
             picked = shown.iloc[rows[0]]["id"] if rows else None
             # Only a new table selection moves the focus, so clicking through the
             # graph is not undone by a row that stays selected.

@@ -153,3 +153,8 @@ filterwarnings  = ["ignore::DeprecationWarning"]
 python_version         = "3.12"
 strict                 = false
 ignore_missing_imports = true
+# config/ and graph/ have no __init__.py: name modules from the repo root, so
+# config/settings.py is config.settings, not also a top-level "settings".
+explicit_package_bases = true
+# graph/spikes/ holds local-only scripts that are not in the repository.
+exclude                = ["^graph/spikes/"]

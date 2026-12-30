@@ -64,7 +64,10 @@ class EmbeddingGenerator:
 
         logger.info(f"Loading embedding model '{self.model_name}' on device '{self.device}' …")
         self._model = SentenceTransformer(self.model_name, device=self.device)
-        self.embedding_dim: int = self._model.get_sentence_embedding_dimension()
+        dim = self._model.get_sentence_embedding_dimension()
+        if dim is None:
+            raise RuntimeError(f"Embedding model '{self.model_name}' reports no dimension.")
+        self.embedding_dim: int = dim
         logger.info(f"Embedding model loaded. Dimension: {self.embedding_dim}.")
 
     # ── Public API ─────────────────────────────────────────────────────────────

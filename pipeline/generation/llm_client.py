@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from typing import Any
 
 import httpx
 from loguru import logger
@@ -130,7 +131,7 @@ class BaseLLMClient(ABC):
         GenerationResponse
         """
         prompt = self._build_prompt(query, context_chunks)
-        payload = {
+        payload: dict[str, Any] = {
             "model": self.model_name,
             "prompt": prompt,
             "stream": False,

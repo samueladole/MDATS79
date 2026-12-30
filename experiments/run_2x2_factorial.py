@@ -33,6 +33,7 @@ from __future__ import annotations
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import cast
 
 import pandas as pd
 import typer
@@ -41,7 +42,7 @@ from loguru import logger
 from config.hardware import judge_comparability_warning, log_setup_advice
 from config.settings import settings
 from evaluation.benchmark import BENCHMARKS, run_benchmark
-from pipeline.rag import RAGPipeline
+from pipeline.rag import RAGPipeline, RetrievalChoice
 
 app = typer.Typer(add_completion=False)
 
@@ -154,7 +155,7 @@ def main(
 
         pipeline = RAGPipeline(
             llm_model=llm_model,
-            retrieval_strategy=ret_strategy,
+            retrieval_strategy=cast(RetrievalChoice, ret_strategy),
             run_evaluation=True,
             experiment_id=experiment_id,
         )

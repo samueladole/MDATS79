@@ -154,7 +154,10 @@ def judge_free_labels(df: pd.DataFrame) -> pd.DataFrame:
     """Add ``check`` ("yesno", "factoid" or None), ``polarity``, ``jf_correct`` (1, 0 or NaN),
     ``jf_recall`` (factoid only) and ``abstained``."""
     out = df.copy()
-    checks, polarities, correct, recall = [], [], [], []
+    checks: list[str | None] = []
+    polarities: list[str | None] = []
+    correct: list[float] = []
+    recall: list[float] = []
     for answer, reference in zip(out["answer"], out["ground_truth"], strict=True):
         expected = reference_polarity(reference)
         if expected:
