@@ -105,7 +105,7 @@ def score(model: str) -> None:
             raise_exceptions=False,
             run_config=RunConfig(timeout=600),
             show_progress=False,
-        ).to_pandas()
+        ).to_pandas()  # type: ignore[union-attr]  # no executor requested
         row = df.iloc[0].to_dict()
 
         def clean(v):

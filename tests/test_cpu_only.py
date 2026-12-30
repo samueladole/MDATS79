@@ -53,7 +53,7 @@ def _client_with(monkeypatch, statuses: list[int]):
 
     from pipeline.generation.llm_client import BaseLLMClient
 
-    monkeypatch.setattr(BaseLLMClient._call_ollama.retry, "wait", wait_none())
+    monkeypatch.setattr(BaseLLMClient._call_ollama.retry, "wait", wait_none())  # type: ignore[attr-defined]
     calls = {"n": 0}
 
     def handler(request):

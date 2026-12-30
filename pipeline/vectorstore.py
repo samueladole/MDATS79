@@ -185,7 +185,7 @@ class VectorStore:
 
             self._collection.upsert(
                 ids=[c.chunk_id for c in batch_chunks],
-                embeddings=batch_embeddings,
+                embeddings=batch_embeddings,  # type: ignore[arg-type]  # stubs want Sequence
                 documents=[c.text for c in batch_chunks],
                 metadatas=[
                     {**c.metadata, "doc_id": c.doc_id, "chunk_index": c.chunk_index}
@@ -235,12 +235,20 @@ class VectorStore:
 
         results = self._collection.query(**kwargs)
 
+        documents, metadatas, distances = (
+            results["documents"],
+            results["metadatas"],
+            results["distances"],
+        )
+        # Each is None only when left out of ``include``, which asks for all three.
+        assert documents is not None and metadatas is not None and distances is not None
+
         chunks: list[RetrievedChunk] = []
         for chunk_id, text, metadata, distance in zip(
             results["ids"][0],
-            results["documents"][0],
-            results["metadatas"][0],
-            results["distances"][0],
+            documents[0],
+            metadatas[0],
+            distances[0],
             strict=True,
         ):
             # ChromaDB cosine distance ∈ [0, 2]; convert to similarity ∈ [0, 1].
@@ -250,7 +258,7 @@ class VectorStore:
                     chunk_id=chunk_id,
                     text=text,
                     score=round(similarity, 4),
-                    metadata=metadata or {},
+                    metadata=dict(metadata) if metadata else {},
                 )
             )
 
@@ -294,17 +302,17 @@ class VectorStore:
         if not chunk_ids:
             return {}
         result = self._collection.get(ids=list(chunk_ids), include=["documents", "metadatas"])
+        documents, metadatas = result["documents"], result["metadatas"]
+        assert documents is not None and metadatas is not None  # both are in ``include``
         return {
             cid: RetrievedChunk(
                 chunk_id=cid,
                 text=text or "",
                 score=0.0,
-                metadata=meta or {},
+                metadata=dict(meta) if meta else {},
                 score_kind="none",
             )
-            for cid, text, meta in zip(
-                result["ids"], result["documents"], result["metadatas"], strict=True
-            )
+            for cid, text, meta in zip(result["ids"], documents, metadatas, strict=True)
         }
 
     @_reconnect_on_stale_collection
@@ -329,13 +337,17 @@ class VectorStore:
         if where:
             kwargs["where"] = where
         result = self._collection.get(**kwargs)
+        documents, metadatas = result["documents"], result["metadatas"]
+        assert documents is not None and metadatas is not None  # both are in ``include``
         return [
             RetrievedChunk(
-                chunk_id=cid, text=text, score=0.0, metadata=meta or {}, score_kind="none"
+                chunk_id=cid,
+                text=text,
+                score=0.0,
+                metadata=dict(meta) if meta else {},
+                score_kind="none",
             )
-            for cid, text, meta in zip(
-                result["ids"], result["documents"], result["metadatas"], strict=True
-            )
+            for cid, text, meta in zip(result["ids"], documents, metadatas, strict=True)
         ]
 
     @_reconnect_on_stale_collection

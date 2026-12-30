@@ -30,6 +30,18 @@ jobs:
       - run: uv run --no-sync ruff check .
       - run: uv run --no-sync ruff format --check .
 
+  typecheck:
+    name: Type check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2 (no major tag is published)
+        with:
+          enable-cache: true
+      # The full environment, so mypy sees the real types of the dependencies.
+      - run: uv sync --frozen
+      - run: uv run --no-sync mypy .
+
   test:
     name: Tests
     runs-on: ubuntu-latest

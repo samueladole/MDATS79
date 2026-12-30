@@ -70,6 +70,7 @@ from __future__ import annotations
 
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -400,14 +401,16 @@ def _load_all_passages(
     return all_passages, stats
 
 
-def _resolve_datasets(corpus: str, source: Path | str | None = None) -> list[tuple[str, callable]]:
+def _resolve_datasets(
+    corpus: str, source: Path | str | None = None
+) -> list[tuple[str, Callable[[], list[dict]]]]:
     """
     Map the ``corpus`` argument to (dataset_name, loader_function) pairs.
 
     Each loader function returns ``list[dict]`` with the standard passage
     schema: ``{"id": str, "text": str, "title": str, "dataset": str}``.
     """
-    all_datasets: list[tuple[str, callable]] = [
+    all_datasets: list[tuple[str, Callable[[], list[dict]]]] = [
         ("bioasq", bioasq_loader.load_corpus),
     ]
 

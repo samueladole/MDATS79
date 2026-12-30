@@ -63,6 +63,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent))
 from builder_config import EXTRACTOR_MODEL, GRAPH_DIR, REPO_ROOT, select_sample  # noqa: E402
@@ -164,9 +165,11 @@ def read_questions(path: Path) -> list[dict]:
         if not line or line.startswith("#"):
             continue
         question, _, expected = line.partition("|")
-        item = {"question": question.strip(), "expected": None}
+        item: dict[str, Any] = {"question": question.strip(), "expected": None}
         if expected.strip():
             m = _EXPECTED.match(expected.strip())
+            if m is None:
+                raise ValueError(f"Unreadable expected answer in {path}: {expected.strip()!r}")
             item["expected"] = {
                 "file": m["file"].strip(),
                 "page": int(m["page"]) if m["page"] else None,

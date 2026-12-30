@@ -93,7 +93,7 @@ class _GraphIndex:
     labels: list[str]
     label_nodes: list[str]
     label_norms: list[str]
-    label_vecs: object
+    label_vecs: list[list[float]]
     degree: dict
 
 
@@ -609,7 +609,7 @@ class GraphRetriever(BaseRetriever):
         with Timer("embed_query") as embed_t:
             query_vec = self._embedder.embed_query(query)
         with Timer("dense_search") as dense_t:
-            dense_chunks = []
+            dense_chunks: list[RetrievedChunk] = []
             if self.fuse_dense:
                 dense_chunks, _ = self._dense.retrieve(query, top_k=self.dense_candidates)
         with Timer("graph_seed") as seed_t:

@@ -210,6 +210,7 @@ class HybridRetriever(BaseRetriever):
         Return the top-k BM25 results as (chunk_id, text, bm25_score) tuples.
         """
         tokens = _tokenise(query)
+        assert self._bm25 is not None, "BM25 index not built"
         scores = self._bm25.get_scores(tokens)
 
         # Pair scores with IDs and texts; sort descending

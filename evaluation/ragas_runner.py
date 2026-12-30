@@ -113,7 +113,7 @@ class RAGASRunner:
             ``answer_correctness`` (None if no ground truth supplied).
         """
         from ragas import evaluate
-        from ragas.dataset_schema import EvaluationDataset, SingleTurnSample
+        from ragas.dataset_schema import EvaluationDataset, EvaluationResult, SingleTurnSample
         from ragas.metrics import (
             AnswerCorrectness,  # type: ignore
             ContextRelevance,  # type: ignore
@@ -173,16 +173,14 @@ class RAGASRunner:
                 # models at once and roughly halve the speed of each.
                 run_config=RunConfig(
                     timeout=settings.ragas_timeout_seconds,
-                    **(
-                        {"max_workers": settings.ragas_max_workers}
-                        if settings.ragas_max_workers
-                        else {}
-                    ),
+                    max_workers=settings.ragas_max_workers or RunConfig().max_workers,
                 ),
             )
 
             logger.debug(f"Raw RAGAS scores: {scores}")
 
+            # evaluate() returns an Executor only when return_executor=True.
+            assert isinstance(scores, EvaluationResult)
             df = scores.to_pandas()
             if not df.empty:
                 row = df.iloc[0]

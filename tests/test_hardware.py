@@ -48,12 +48,12 @@ MAC = GpuInfo(name="Apple silicon GPU (Metal)", embedding_device="mps")
 
 @pytest.fixture
 def cpu_profile(clean_env) -> Settings:
-    return Settings(_env_file=ROOT / ".env.example")
+    return Settings(_env_file=ROOT / ".env.example")  # type: ignore[call-arg]  # pydantic-settings init option
 
 
 @pytest.fixture
 def research(clean_env) -> Settings:
-    return Settings(_env_file=ROOT / ".env.research.example")
+    return Settings(_env_file=ROOT / ".env.research.example")  # type: ignore[call-arg]  # pydantic-settings init option
 
 
 def test_gpu_with_cpu_profile_suggests_the_research_configuration(cpu_profile):
