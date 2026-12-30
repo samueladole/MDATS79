@@ -1,0 +1,35 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# RAGScope public entry point: HTTPS, a login and a per-IP rate limit
+#
+# Caddy gets a Let's Encrypt certificate for RAGSCOPE_DOMAIN by itself, as long
+# as that name points at this machine and ports 80 and 443 are open.
+#
+# The logins live in /etc/caddy/users.caddy, mounted from
+# docker/caddy/users.caddy, one "username bcrypt-hash" pair per line. Create a
+# hash with:
+#   docker run --rm caddy:2.11.9 caddy hash-password
+# See docs/deployment_azure.md, "Create the logins".
+# ═══════════════════════════════════════════════════════════════════════════════
+
+{$RAGSCOPE_DOMAIN} {
+	# Checked before the login, so it also slows down password guessing. One
+	# dashboard page load makes about 25 requests, so the default allows about
+	# 12 page loads a minute from one address. Queries travel over the page's
+	# websocket and do not count. Over the limit, Caddy answers 429.
+	rate_limit {
+		zone per_ip {
+			key {remote_host}
+			events {$RAGSCOPE_RATE_EVENTS:300}
+			window {$RAGSCOPE_RATE_WINDOW:1m}
+		}
+	}
+
+	basic_auth {
+		import /etc/caddy/users.caddy
+	}
+
+	encode zstd gzip
+
+	# Streamlit's websocket is proxied without extra settings.
+	reverse_proxy ragscope:8501
+}

@@ -1,0 +1,59 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# RAGScope — public deployment override (Azure VM or any Linux server)
+#
+# Adds a Caddy reverse proxy in front of the dashboard: HTTPS, a login and a
+# per-IP rate limit. The dashboard and ChromaDB stop publishing their ports, so
+# Caddy on 80 and 443 is the only way in.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.azure.yml up -d --build
+#
+# Needs RAGSCOPE_DOMAIN in .env and the logins in docker/caddy/users.caddy.
+# Full walkthrough: docs/deployment_azure.md
+# ═══════════════════════════════════════════════════════════════════════════════
+
+volumes:
+  caddy_data:      # certificates: keep them, or Let's Encrypt limits reissues
+    driver: local
+  caddy_config:
+    driver: local
+
+services:
+
+  chromadb:
+    ports: !reset []
+
+  ragscope:
+    ports: !reset []
+    environment:
+      # The deployed code does not change, so there is nothing to reload.
+      STREAMLIT_SERVER_RUN_ON_SAVE: "false"
+      # Hide Streamlit's developer menu and Deploy button from visitors.
+      STREAMLIT_CLIENT_TOOLBAR_MODE: viewer
+      # Uploads on the Knowledge Base page start a graph build on the CPU.
+      # A small cap (in MB, default 200) keeps one upload from running for hours.
+      STREAMLIT_SERVER_MAX_UPLOAD_SIZE: "10"
+
+  caddy:
+    build:
+      context: .
+      dockerfile: docker/caddy/Dockerfile
+    image: ragscope-caddy:latest
+    container_name: ragscope_caddy
+    restart: unless-stopped
+    networks:
+      - ragscope_net
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"   # HTTP/3
+    volumes:
+      - ./docker/caddy/users.caddy:/etc/caddy/users.caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    environment:
+      RAGSCOPE_DOMAIN: ${RAGSCOPE_DOMAIN:?Set RAGSCOPE_DOMAIN in .env, see docs/deployment_azure.md}
+      RAGSCOPE_RATE_EVENTS: ${RAGSCOPE_RATE_EVENTS:-300}
+      RAGSCOPE_RATE_WINDOW: ${RAGSCOPE_RATE_WINDOW:-1m}
+    depends_on:
+      ragscope:
+        condition: service_healthy
