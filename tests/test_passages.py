@@ -10,14 +10,17 @@ pytest.importorskip("streamlit")
 
 
 class TestCitedPassages:
-    @pytest.mark.parametrize("answer,expected", [
-        ("According to Passage 3, empagliflozin inhibits SGLT2.", {3}),
-        ("Passages 1 and 4 agree; passage 2 does not.", {1, 2, 4}),
-        ("See passages 2, 3 & 5.", {2, 3, 5}),
-        ("Passages 1-3 describe it.", {1, 2, 3}),
-        ("Not found in provided context.", set()),
-        (None, set()),
-    ])
+    @pytest.mark.parametrize(
+        "answer,expected",
+        [
+            ("According to Passage 3, empagliflozin inhibits SGLT2.", {3}),
+            ("Passages 1 and 4 agree; passage 2 does not.", {1, 2, 4}),
+            ("See passages 2, 3 & 5.", {2, 3, 5}),
+            ("Passages 1-3 describe it.", {1, 2, 3}),
+            ("Not found in provided context.", set()),
+            (None, set()),
+        ],
+    )
     def test_finds_the_numbers_the_answer_cites(self, answer, expected):
         from dashboard.components.passages import cited_passages
 
@@ -44,13 +47,16 @@ class TestSourceLine:
     def test_later_chunk_of_an_abstract_says_which_part(self):
         from dashboard.components.passages import source_line
 
-        assert source_line("10405209::chunk_1", {"dataset": "bioasq"})[0] == "PubMed 10405209, part 2"
+        assert (
+            source_line("10405209::chunk_1", {"dataset": "bioasq"})[0] == "PubMed 10405209, part 2"
+        )
 
     def test_own_document_names_file_and_page(self):
         from dashboard.components.passages import source_line
 
-        short, _ = source_line("doc-ab12-p7::chunk_0",
-                               {"source": "examples/PMC9849317.pdf", "page": 7})
+        short, _ = source_line(
+            "doc-ab12-p7::chunk_0", {"source": "examples/PMC9849317.pdf", "page": 7}
+        )
         assert short == "PMC9849317.pdf, page 7"
 
     def test_older_document_record_without_metadata_still_gives_the_page(self):

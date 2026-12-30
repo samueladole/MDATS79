@@ -22,7 +22,6 @@ from pathlib import Path
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-
 #: Canonical retrieval strategy names — the single source of truth.
 #: ``pipeline.retrieval.RETRIEVERS`` asserts its keys match this at import time,
 #: so the two cannot drift. Names must be single tokens: the experiment runner's
@@ -190,7 +189,9 @@ class Settings(BaseSettings):
     )
 
     # ── Logging ────────────────────────────────────────────────────────────────
-    log_level: str = Field(default="INFO", description="Logging level: DEBUG, INFO, WARNING, ERROR, CRITICAL")
+    log_level: str = Field(
+        default="INFO", description="Logging level: DEBUG, INFO, WARNING, ERROR, CRITICAL"
+    )
     log_format: str = Field(
         default="{time:YYYY-MM-DD HH:mm:ss} | {level:<8} | {name}:{line} — {message}"
     )

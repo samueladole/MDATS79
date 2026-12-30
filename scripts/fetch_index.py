@@ -34,8 +34,7 @@ DATA_DIR = REPO_ROOT / "data"
 
 #: Release asset and its checksum. Written by scripts/package_index.py.
 INDEX_URL = (
-    "https://github.com/samueladole/MDATS79/releases/download/index-v1/"
-    "ragscope-index-v1.tar.gz"
+    "https://github.com/samueladole/MDATS79/releases/download/index-v1/ragscope-index-v1.tar.gz"
 )
 INDEX_SHA256 = "e4b4fac80b4b5dd7038028e3afb208a970efb1bfb3986cb3296fd0dda38b1b04"
 

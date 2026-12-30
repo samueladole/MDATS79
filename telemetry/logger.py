@@ -146,8 +146,7 @@ def build_record(
         "fuse_dense": retrieval_telemetry.get("fuse_dense"),
         "dense_weight": retrieval_telemetry.get("dense_weight"),
         "graph_weight": retrieval_telemetry.get("graph_weight"),
-        "graph_chunks_from_graph_leg": retrieval_telemetry.get(
-            "graph_chunks_from_graph_leg", 0),
+        "graph_chunks_from_graph_leg": retrieval_telemetry.get("graph_chunks_from_graph_leg", 0),
         "score_kind": retrieval_telemetry.get("score_kind", ""),
         "retrieval_ms": round(retrieval_telemetry.get("retrieval_ms", 0.0), 2),
         # ── Generation ────────────────────────────────────────────────────────

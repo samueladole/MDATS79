@@ -7,6 +7,8 @@ telemetry values, and hallucination risk in a consistent visual style.
 
 from __future__ import annotations
 
+import itertools
+
 import streamlit as st
 
 from dashboard.components.formatting import format_duration
@@ -27,7 +29,7 @@ def _gradient_rgb(value: float, invert: bool = False) -> tuple[int, int, int]:
     if invert:
         v = 1.0 - v
     stops = [(0.0, _RED), (0.5, _AMBER), (1.0, _GREEN)]
-    for (p0, c0), (p1, c1) in zip(stops, stops[1:]):
+    for (p0, c0), (p1, c1) in itertools.pairwise(stops):
         if p0 <= v <= p1:
             t = (v - p0) / (p1 - p0)
             return tuple(round(c0[i] + (c1[i] - c0[i]) * t) for i in range(3))

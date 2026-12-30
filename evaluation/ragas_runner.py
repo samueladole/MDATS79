@@ -20,6 +20,8 @@ version differences so the rest of the codebase remains stable.
 
 from __future__ import annotations
 
+import math
+
 from langchain_core.embeddings import Embeddings
 from loguru import logger
 
@@ -250,7 +252,7 @@ def _safe_float(v) -> float | None:
     """Convert a value to float, returning None on failure."""
     try:
         f = float(v)
-        return round(f, 4) if not (f != f) else None  # NaN check
+        return round(f, 4) if not math.isnan(f) else None
     except (TypeError, ValueError):
         return None
 

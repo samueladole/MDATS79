@@ -43,7 +43,9 @@ def download_bioasq() -> None:
 
     logger.info("Downloading BioASQ question-answer-passages config …")
 
-    load_dataset("rag-datasets/rag-mini-bioasq", name="question-answer-passages", cache_dir="data/raw/bioasq")
+    load_dataset(
+        "rag-datasets/rag-mini-bioasq", name="question-answer-passages", cache_dir="data/raw/bioasq"
+    )
 
     logger.info("BioASQ downloaded. ✓")
 

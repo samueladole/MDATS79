@@ -110,7 +110,9 @@ pages = [
     st.Page(render_home, title="Home", icon=":material/home:", default=True, url_path="home"),
     st.Page("pages/01_live_monitor.py", title="Live Monitor", icon=":material/monitor_heart:"),
     st.Page("pages/02_query_explorer.py", title="Query Explorer", icon=":material/manage_search:"),
-    st.Page("pages/03_benchmark_results.py", title="Benchmark Results", icon=":material/analytics:"),
+    st.Page(
+        "pages/03_benchmark_results.py", title="Benchmark Results", icon=":material/analytics:"
+    ),
     st.Page("pages/04_knowledge_base.py", title="Knowledge Base", icon=":material/database:"),
 ]
 pg = st.navigation(pages)

@@ -39,15 +39,18 @@ with st.sidebar:
     st.subheader("Pipeline Configuration")
     _kbs = {"BioASQ benchmark": "bioasq", "My documents": "documents"}
     kb_label = st.radio(
-        "Knowledge base", list(_kbs),
+        "Knowledge base",
+        list(_kbs),
         help="My documents searches the PDF and text files you ingested on the "
-             "Knowledge Base page. It is a separate collection, so the BioASQ "
-             "benchmark index is never changed.",
+        "Knowledge Base page. It is a separate collection, so the BioASQ "
+        "benchmark index is never changed.",
     )
     knowledge_base = _kbs[kb_label]
     _models = settings.generator_model_list
     llm_choice = st.selectbox(
-        "LLM Model", _models, index=_models.index(settings.default_llm),
+        "LLM Model",
+        _models,
+        index=_models.index(settings.default_llm),
         help="Set the choices with GENERATOR_MODELS in .env.",
     )
     _has_graph = get_knowledge_base(knowledge_base).has_graph
@@ -56,9 +59,9 @@ with st.sidebar:
         ["hybrid", "dense", "graph"] if _has_graph else ["hybrid", "dense"],
         index=0,
         help="graph: seeds entities from the query, traverses the knowledge "
-             "graph, and fuses the result with dense retrieval. It is offered once "
-             "a knowledge graph has been built for the selected knowledge base "
-             "(Knowledge Base page → Knowledge graph).",
+        "graph, and fuses the result with dense retrieval. It is offered once "
+        "a knowledge graph has been built for the selected knowledge base "
+        "(Knowledge Base page → Knowledge graph).",
     )
     query_type_choice = st.selectbox(
         "Query Type",
@@ -133,9 +136,7 @@ if st.session_state.pipeline_running:
         if run_eval:
             st.subheader("Generated Answer")
             _answer_box(draft.answer)
-        with st.spinner(
-            "Scoring the answer with RAGAS …" if run_eval else "Saving telemetry …"
-        ):
+        with st.spinner("Scoring the answer with RAGAS …" if run_eval else "Saving telemetry …"):
             result = pipeline.evaluate(
                 draft,
                 ground_truth=ground_truth.strip() or None,
@@ -198,9 +199,10 @@ def _render_graph_panel(telemetry: dict, chunks: list) -> None:
     c2.metric("Subgraph nodes", telemetry.get("graph_subgraph_nodes", 0))
     c3.metric("Subgraph edges", telemetry.get("graph_subgraph_edges", 0))
     c4.metric(
-        "Chunks from graph", from_graph,
+        "Chunks from graph",
+        from_graph,
         help="Results the graph surfaced that dense retrieval had not already "
-             "found. Zero means the graph contributed nothing for this query.",
+        "found. Zero means the graph contributed nothing for this query.",
     )
 
     if not seeds:
@@ -225,13 +227,18 @@ def _render_graph_panel(telemetry: dict, chunks: list) -> None:
 
     with st.expander("Seed entity matches", icon=":material/target:"):
         st.dataframe(
-            pd.DataFrame([
-                {"Entity": s.get("label", ""),
-                 "Matched by": s.get("matcher", ""),
-                 "Score": round(float(s.get("score", 0.0)), 4)}
-                for s in seeds
-            ]),
-            hide_index=True, width="stretch",
+            pd.DataFrame(
+                [
+                    {
+                        "Entity": s.get("label", ""),
+                        "Matched by": s.get("matcher", ""),
+                        "Score": round(float(s.get("score", 0.0)), 4),
+                    }
+                    for s in seeds
+                ]
+            ),
+            hide_index=True,
+            width="stretch",
         )
 
     if from_graph == 0 and telemetry.get("fuse_dense", True):
@@ -317,11 +324,20 @@ if st.session_state.last_result:
 
     # ── Retrieved passages ────────────────────────────────────────────────────
     render_passages(
-        [{"chunk_id": c.chunk_id, "text": c.text, "score": c.score,
-          "score_kind": c.score_kind, "metadata": c.metadata}
-         for c in result.retrieved_chunks],
+        [
+            {
+                "chunk_id": c.chunk_id,
+                "text": c.text,
+                "score": c.score,
+                "score_kind": c.score_kind,
+                "metadata": c.metadata,
+            }
+            for c in result.retrieved_chunks
+        ],
         answer=result.answer,
         strategy=result.retrieval_telemetry.get("strategy", data["retrieval_choice"]),
     )
 else:
-    st.info("Run a query above to see the generated answer, evaluation scores, and retrieved chunks.")
+    st.info(
+        "Run a query above to see the generated answer, evaluation scores, and retrieved chunks."
+    )

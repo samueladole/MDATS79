@@ -8,8 +8,9 @@ valid everywhere rather than requiring two lists to be kept in sync by hand.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Callable
+from typing import TYPE_CHECKING
 
 from config.settings import RETRIEVAL_STRATEGIES
 from pipeline.retrieval.base import BaseRetriever
@@ -23,11 +24,11 @@ __all__ = ["BaseRetriever", "RETRIEVERS", "build_retriever"]
 
 def _build_dense(
     *,
-    store: "VectorStore | None" = None,
-    embedder: "EmbeddingGenerator | None" = None,
+    store: VectorStore | None = None,
+    embedder: EmbeddingGenerator | None = None,
     top_k: int | None = None,
-    bm25_corpus_path: "Path | None" = None,  # noqa: ARG001 - hybrid only
-    graph_paths: "tuple[Path, Path] | None" = None,  # noqa: ARG001 - graph only
+    bm25_corpus_path: Path | None = None,  # noqa: ARG001 - hybrid only
+    graph_paths: tuple[Path, Path] | None = None,  # noqa: ARG001 - graph only
 ) -> BaseRetriever:
     from pipeline.retrieval.dense import DenseRetriever
 
@@ -44,7 +45,7 @@ def _build_dense(
 _BM25_CACHE: dict[str, tuple[tuple[int, int], tuple]] = {}
 
 
-def _bm25_index(corpus_path: "Path | None" = None) -> tuple:
+def _bm25_index(corpus_path: Path | None = None) -> tuple:
     # Imported here rather than at module scope: loading the BM25 corpus is
     # hybrid-specific, and pulling pipeline.ingestion in at import time would
     # make every retriever pay for one strategy's dependency.
@@ -69,11 +70,11 @@ def _bm25_index(corpus_path: "Path | None" = None) -> tuple:
 
 def _build_hybrid(
     *,
-    store: "VectorStore | None" = None,
-    embedder: "EmbeddingGenerator | None" = None,
+    store: VectorStore | None = None,
+    embedder: EmbeddingGenerator | None = None,
     top_k: int | None = None,
-    bm25_corpus_path: "Path | None" = None,
-    graph_paths: "tuple[Path, Path] | None" = None,  # noqa: ARG001 - graph only
+    bm25_corpus_path: Path | None = None,
+    graph_paths: tuple[Path, Path] | None = None,  # noqa: ARG001 - graph only
 ) -> BaseRetriever:
     from pipeline.retrieval.hybrid import HybridRetriever
 
@@ -88,17 +89,16 @@ def _build_hybrid(
 
 def _build_graph(
     *,
-    store: "VectorStore | None" = None,
-    embedder: "EmbeddingGenerator | None" = None,
+    store: VectorStore | None = None,
+    embedder: EmbeddingGenerator | None = None,
     top_k: int | None = None,
-    bm25_corpus_path: "Path | None" = None,  # noqa: ARG001 - hybrid only
-    graph_paths: "tuple[Path, Path] | None" = None,
+    bm25_corpus_path: Path | None = None,  # noqa: ARG001 - hybrid only
+    graph_paths: tuple[Path, Path] | None = None,
 ) -> BaseRetriever:
     # Imported lazily: loading the graph artefacts is graph-specific and
     # networkx should not be imported by callers using another strategy.
-    from pipeline.retrieval.graph import GraphRetriever
-
     from config.settings import settings
+    from pipeline.retrieval.graph import GraphRetriever
 
     graph_path, node_chunks_path = graph_paths or (None, None)
     return GraphRetriever(
@@ -122,11 +122,11 @@ RETRIEVERS: dict[str, Callable[..., BaseRetriever]] = {
 def build_retriever(
     strategy: str,
     *,
-    store: "VectorStore | None" = None,
-    embedder: "EmbeddingGenerator | None" = None,
+    store: VectorStore | None = None,
+    embedder: EmbeddingGenerator | None = None,
     top_k: int | None = None,
-    bm25_corpus_path: "Path | None" = None,
-    graph_paths: "tuple[Path, Path] | None" = None,
+    bm25_corpus_path: Path | None = None,
+    graph_paths: tuple[Path, Path] | None = None,
 ) -> BaseRetriever:
     """
     Construct the retriever for ``strategy``, fully initialised.
@@ -152,8 +152,13 @@ def build_retriever(
             f"Unknown retrieval strategy {strategy!r}. Valid strategies: {valid}."
         ) from None
 
-    return factory(store=store, embedder=embedder, top_k=top_k,
-                   bm25_corpus_path=bm25_corpus_path, graph_paths=graph_paths)
+    return factory(
+        store=store,
+        embedder=embedder,
+        top_k=top_k,
+        bm25_corpus_path=bm25_corpus_path,
+        graph_paths=graph_paths,
+    )
 
 
 # Fail loudly at import time if the registry and the canonical name list drift

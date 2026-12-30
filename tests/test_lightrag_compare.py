@@ -27,8 +27,11 @@ def test_questions_file_with_and_without_expected_sources(tmp_path):
     )
     qs = lc.read_questions(f)
     assert [q["question"] for q in qs] == [
-        "What does the trial conclude?", "Does empagliflozin reduce tissue sodium?",
-        "Which genes were studied?", "Dose?"]
+        "What does the trial conclude?",
+        "Does empagliflozin reduce tissue sodium?",
+        "Which genes were studied?",
+        "Dose?",
+    ]
     assert qs[0]["expected"] is None
     assert qs[1]["expected"] == {"file": "trial.pdf", "page": 3}
     assert qs[2]["expected"] == {"file": "notes.md", "page": None}

@@ -15,27 +15,85 @@ pytest.importorskip("plotly")
 @pytest.fixture
 def graph_path():
     nodes = [
-        {"id": "__query__", "label": "What does aspirin treat?", "kind": "query",
-         "type": "Query", "layer": 0, "ppr": 0.0, "on_path": True},
-        {"id": "Drug_aspirin", "label": "aspirin", "kind": "seed", "type": "ChemicalOrDrug",
-         "layer": 1, "ppr": 0.42, "on_path": True, "matcher": "exact",
-         "match_score": 1.0, "n_chunks": 1},
-        {"id": "Dis_headache", "label": "headache", "kind": "entity", "type": "Disease",
-         "layer": 2, "ppr": 0.21, "on_path": True, "n_chunks": 2},
-        {"id": "DOC::doc1::chunk_0", "label": "doc1::chunk_0", "kind": "chunk",
-         "type": "Retrieved chunk", "layer": 2, "ppr": 0.18, "on_path": True,
-         "chunk_id": "doc1::chunk_0", "result_rank": 1, "graph_rank": 1,
-         "graph_score": 0.31, "rrf_score": 0.00656, "from_graph_leg": True},
-        {"id": "DOC::doc2::chunk_0", "label": "doc2::chunk_0", "kind": "chunk",
-         "type": "Retrieved chunk", "layer": 3, "ppr": 0.0, "on_path": True,
-         "chunk_id": "doc2::chunk_0", "result_rank": 2, "graph_rank": 2,
-         "graph_score": 0.12, "rrf_score": 0.00645, "from_graph_leg": True},
-        {"id": "Drug_ibuprofen", "label": "ibuprofen", "kind": "entity",
-         "type": "ChemicalOrDrug", "layer": 3, "ppr": 0.09, "on_path": False, "n_chunks": 1},
+        {
+            "id": "__query__",
+            "label": "What does aspirin treat?",
+            "kind": "query",
+            "type": "Query",
+            "layer": 0,
+            "ppr": 0.0,
+            "on_path": True,
+        },
+        {
+            "id": "Drug_aspirin",
+            "label": "aspirin",
+            "kind": "seed",
+            "type": "ChemicalOrDrug",
+            "layer": 1,
+            "ppr": 0.42,
+            "on_path": True,
+            "matcher": "exact",
+            "match_score": 1.0,
+            "n_chunks": 1,
+        },
+        {
+            "id": "Dis_headache",
+            "label": "headache",
+            "kind": "entity",
+            "type": "Disease",
+            "layer": 2,
+            "ppr": 0.21,
+            "on_path": True,
+            "n_chunks": 2,
+        },
+        {
+            "id": "DOC::doc1::chunk_0",
+            "label": "doc1::chunk_0",
+            "kind": "chunk",
+            "type": "Retrieved chunk",
+            "layer": 2,
+            "ppr": 0.18,
+            "on_path": True,
+            "chunk_id": "doc1::chunk_0",
+            "result_rank": 1,
+            "graph_rank": 1,
+            "graph_score": 0.31,
+            "rrf_score": 0.00656,
+            "from_graph_leg": True,
+        },
+        {
+            "id": "DOC::doc2::chunk_0",
+            "label": "doc2::chunk_0",
+            "kind": "chunk",
+            "type": "Retrieved chunk",
+            "layer": 3,
+            "ppr": 0.0,
+            "on_path": True,
+            "chunk_id": "doc2::chunk_0",
+            "result_rank": 2,
+            "graph_rank": 2,
+            "graph_score": 0.12,
+            "rrf_score": 0.00645,
+            "from_graph_leg": True,
+        },
+        {
+            "id": "Drug_ibuprofen",
+            "label": "ibuprofen",
+            "kind": "entity",
+            "type": "ChemicalOrDrug",
+            "layer": 3,
+            "ppr": 0.09,
+            "on_path": False,
+            "n_chunks": 1,
+        },
     ]
     edge = lambda s, t, lbl, on, same=False: {  # noqa: E731
-        "source": s, "target": t, "label": lbl, "relation": f"{s} —{lbl}→ {t}",
-        "on_path": on, "same_layer": same,
+        "source": s,
+        "target": t,
+        "label": lbl,
+        "relation": f"{s} —{lbl}→ {t}",
+        "on_path": on,
+        "same_layer": same,
     }
     edges = [
         edge("__query__", "Drug_aspirin", "SEED", True),
@@ -45,18 +103,38 @@ def graph_path():
         edge("Dis_headache", "Drug_ibuprofen", "TREATS", False),
     ]
     paths = [
-        {"chunk_id": "doc1::chunk_0", "result_rank": 1, "graph_rank": 1,
-         "nodes": ["Drug_aspirin", "DOC::doc1::chunk_0"],
-         "labels": ["aspirin", "doc1::chunk_0"], "hops": 1, "graph_score": 0.31,
-         "contributor": "aspirin", "contributor_ppr": 0.42, "from_graph_leg": True},
-        {"chunk_id": "doc2::chunk_0", "result_rank": 2, "graph_rank": 2,
-         "nodes": ["Drug_aspirin", "Dis_headache", "DOC::doc2::chunk_0"],
-         "labels": ["aspirin", "headache", "doc2::chunk_0"], "hops": 2,
-         "graph_score": 0.12, "contributor": "headache", "contributor_ppr": 0.21,
-         "from_graph_leg": True},
+        {
+            "chunk_id": "doc1::chunk_0",
+            "result_rank": 1,
+            "graph_rank": 1,
+            "nodes": ["Drug_aspirin", "DOC::doc1::chunk_0"],
+            "labels": ["aspirin", "doc1::chunk_0"],
+            "hops": 1,
+            "graph_score": 0.31,
+            "contributor": "aspirin",
+            "contributor_ppr": 0.42,
+            "from_graph_leg": True,
+        },
+        {
+            "chunk_id": "doc2::chunk_0",
+            "result_rank": 2,
+            "graph_rank": 2,
+            "nodes": ["Drug_aspirin", "Dis_headache", "DOC::doc2::chunk_0"],
+            "labels": ["aspirin", "headache", "doc2::chunk_0"],
+            "hops": 2,
+            "graph_score": 0.12,
+            "contributor": "headache",
+            "contributor_ppr": 0.21,
+            "from_graph_leg": True,
+        },
     ]
-    return {"query": "What does aspirin treat?", "nodes": nodes, "edges": edges,
-            "paths": paths, "probability_note": "Node probability is PPR mass."}
+    return {
+        "query": "What does aspirin treat?",
+        "nodes": nodes,
+        "edges": edges,
+        "paths": paths,
+        "probability_note": "Node probability is PPR mass.",
+    }
 
 
 class TestRetrievalGraphFigure:
@@ -133,7 +211,9 @@ class TestRetrievalGraphFigure:
     def test_chunk_hover_shows_scores_and_text(self, graph_path):
         from dashboard.components.graph_view import retrieval_graph_figure
 
-        fig = retrieval_graph_figure(graph_path, chunk_texts={"doc1::chunk_0": "Aspirin relieves pain."})
+        fig = retrieval_graph_figure(
+            graph_path, chunk_texts={"doc1::chunk_0": "Aspirin relieves pain."}
+        )
         chunk_trace = next(t for t in fig.data if t.name == "Retrieved chunk")
         hover = " ".join(chunk_trace.hovertext)
         assert "Graph score" in hover and "PageRank probability" in hover
@@ -284,8 +364,7 @@ class TestEntityNeighbourhood:
         from dashboard.components.graph_view import entity_neighbourhood
 
         view = entity_neighbourhood(*small_graph, "Drug_aspirin")
-        assert not any(n["kind"] == "entity" and n["id"].startswith("DOC::")
-                       for n in view["nodes"])
+        assert not any(n["kind"] == "entity" and n["id"].startswith("DOC::") for n in view["nodes"])
 
     def test_every_edge_points_right_so_the_view_is_a_dag(self, small_graph):
         from dashboard.components.graph_view import entity_neighbourhood

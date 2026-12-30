@@ -29,8 +29,8 @@ import streamlit as st
 # green so a reader's eye goes to where every path ends.
 TYPE_COLORS = {
     "ChemicalOrDrug": "#eda100",  # amber
-    "GeneOrProtein": "#2a78d6",   # mid blue
-    "Disease": "#e34948",         # coral
+    "GeneOrProtein": "#2a78d6",  # mid blue
+    "Disease": "#e34948",  # coral
 }
 TYPE_NAMES = {
     "ChemicalOrDrug": "Chemical / drug",
@@ -135,8 +135,11 @@ def _hover(n: dict, chunk_texts: dict[str, str]) -> str:
         return f"<b>Query</b><br>{_truncate(n['label'], 160)}"
     if kind == "chunk":
         snippet = chunk_texts.get(n.get("chunk_id", ""), "")
-        origin = ("found only by the graph" if n.get("from_graph_leg")
-                  else "also found by dense retrieval")
+        origin = (
+            "found only by the graph"
+            if n.get("from_graph_leg")
+            else "also found by dense retrieval"
+        )
         lines = [
             f"<b>Retrieved chunk #{n.get('result_rank', '?')}</b>",
             n.get("chunk_id", ""),
@@ -149,10 +152,12 @@ def _hover(n: dict, chunk_texts: dict[str, str]) -> str:
             lines.append("<i>" + _truncate(snippet, 160).replace("\n", " ") + "</i>")
         return "<br>".join(lines)
     if kind == "document":
-        return (f"<b>Document {n['label']}</b><br>"
-                "Co-occurrence waypoint — the path passes through this chunk's "
-                "entities, but the chunk itself is not in the result set"
-                f"<br>PageRank probability: {prob}")
+        return (
+            f"<b>Document {n['label']}</b><br>"
+            "Co-occurrence waypoint — the path passes through this chunk's "
+            "entities, but the chunk itself is not in the result set"
+            f"<br>PageRank probability: {prob}"
+        )
     lines = [
         f"<b>{n['label']}</b>",
         TYPE_NAMES.get(n.get("type", ""), n.get("type", "Entity")),
@@ -160,8 +165,7 @@ def _hover(n: dict, chunk_texts: dict[str, str]) -> str:
     ]
     if kind == "seed":
         lines.append(
-            f"Seed entity — matched by {n.get('matcher', '?')} "
-            f"({n.get('match_score', 0.0):.3f})"
+            f"Seed entity — matched by {n.get('matcher', '?')} ({n.get('match_score', 0.0):.3f})"
         )
     if "n_chunks" in n:
         lines.append(f"Appears in {n['n_chunks']} chunk(s) in the graph")
@@ -190,12 +194,17 @@ def retrieval_graph_figure(
     chunk_texts     : {chunk_id: text}, shown in the hover of chunk nodes.
     """
     chunk_texts = chunk_texts or {}
-    nodes = [n for n in graph_path.get("nodes", [])
-             if show_context or n.get("on_path") or n["kind"] == "query"]
+    nodes = [
+        n
+        for n in graph_path.get("nodes", [])
+        if show_context or n.get("on_path") or n["kind"] == "query"
+    ]
     keep = {n["id"] for n in nodes}
-    edges = [e for e in graph_path.get("edges", [])
-             if e["source"] in keep and e["target"] in keep
-             and (show_context or e.get("on_path"))]
+    edges = [
+        e
+        for e in graph_path.get("edges", [])
+        if e["source"] in keep and e["target"] in keep and (show_context or e.get("on_path"))
+    ]
     by_id = {n["id"]: n for n in nodes}
     pos = _layout(nodes, edges)
     max_ppr = max((n.get("ppr", 0.0) for n in nodes), default=0.0)
@@ -220,11 +229,17 @@ def retrieval_graph_figure(
         cx += [x0, x1, None]
         cy += [y0, y1, None]
     if cx:
-        fig.add_trace(go.Scatter(
-            x=cx, y=cy, mode="lines", name="Context links",
-            line=dict(color=CONTEXT_EDGE, width=1, dash="dot"),
-            hoverinfo="skip", legendgroup="context",
-        ))
+        fig.add_trace(
+            go.Scatter(
+                x=cx,
+                y=cy,
+                mode="lines",
+                name="Context links",
+                line=dict(color=CONTEXT_EDGE, width=1, dash="dot"),
+                hoverinfo="skip",
+                legendgroup="context",
+            )
+        )
 
     # Path links: drawn as arrow annotations so direction is explicit.
     annotations = []
@@ -235,16 +250,26 @@ def retrieval_graph_figure(
         if e.get("on_path"):
             hi = key in highlight_edges
             faded = bool(highlight_chunk) and not hi
-            annotations.append(dict(
-                x=x1, y=y1, ax=x0, ay=y0,
-                xref="x", yref="y", axref="x", ayref="y",
-                showarrow=True, arrowhead=3, arrowsize=1.1,
-                arrowwidth=3.5 if hi else 2,
-                arrowcolor=HIGHLIGHT_EDGE if hi else (PATH_EDGE_FADED if faded else PATH_EDGE),
-                standoff=_node_size(by_id[e["target"]], max_ppr) / 2 + 2,
-                startstandoff=_node_size(by_id[e["source"]], max_ppr) / 2 + 2,
-                text="",
-            ))
+            annotations.append(
+                dict(
+                    x=x1,
+                    y=y1,
+                    ax=x0,
+                    ay=y0,
+                    xref="x",
+                    yref="y",
+                    axref="x",
+                    ayref="y",
+                    showarrow=True,
+                    arrowhead=3,
+                    arrowsize=1.1,
+                    arrowwidth=3.5 if hi else 2,
+                    arrowcolor=HIGHLIGHT_EDGE if hi else (PATH_EDGE_FADED if faded else PATH_EDGE),
+                    standoff=_node_size(by_id[e["target"]], max_ppr) / 2 + 2,
+                    startstandoff=_node_size(by_id[e["source"]], max_ppr) / 2 + 2,
+                    text="",
+                )
+            )
         # Labels sit 40% along the edge rather than at its midpoint, keeping
         # them clear of the node labels in the destination column.
         mid_x.append(x0 + 0.4 * (x1 - x0))
@@ -252,22 +277,33 @@ def retrieval_graph_figure(
         mid_hover.append(
             f"<b>{e['label']}</b><br>{e.get('relation', '')}"
             + ("" if e.get("on_path") else "<br><i>Context — not on a retrieval path</i>")
-            + ("<br><i>Same hop distance — no traversal direction</i>"
-               if e.get("same_layer") else "")
+            + (
+                "<br><i>Same hop distance — no traversal direction</i>"
+                if e.get("same_layer")
+                else ""
+            )
         )
         mid_text.append(_short_label(e) if e.get("on_path") else "")
         mid_ids.append(f"edge::{i}")
 
     # Edge midpoints: carry the relation hover and the short on-edge label.
     if mid_x:
-        fig.add_trace(go.Scatter(
-            x=mid_x, y=mid_y, mode="markers+text", name="Relations",
-            text=mid_text, textposition="top center",
-            textfont=dict(size=10),
-            marker=dict(size=9, color="rgba(127,127,127,0.05)"),
-            hovertext=mid_hover, hoverinfo="text",
-            customdata=mid_ids, showlegend=False,
-        ))
+        fig.add_trace(
+            go.Scatter(
+                x=mid_x,
+                y=mid_y,
+                mode="markers+text",
+                name="Relations",
+                text=mid_text,
+                textposition="top center",
+                textfont=dict(size=10),
+                marker=dict(size=9, color="rgba(127,127,127,0.05)"),
+                hovertext=mid_hover,
+                hoverinfo="text",
+                customdata=mid_ids,
+                showlegend=False,
+            )
+        )
 
     # Nodes: one trace per COLOUR, so the legend is a true colour key and each
     # entry toggles exactly the nodes drawn in that colour. Role is carried
@@ -290,44 +326,63 @@ def retrieval_graph_figure(
     # dark background and a light one against a light background.
     seeds = [n for n in nodes if n["kind"] == "seed"]
     if seeds:
-        fig.add_trace(go.Scatter(
-            x=[pos[n["id"]][0] for n in seeds],
-            y=[pos[n["id"]][1] for n in seeds],
-            mode="markers", name="Seed entity", showlegend=True,
-            marker=dict(
-                size=[_node_size(n, max_ppr) + 12 for n in seeds],
-                # For open symbols Plotly strokes the ring in marker.color;
-                # marker.line only sets its width. A transparent marker.color
-                # draws nothing at all.
-                color="rgba(150,150,150,0.95)", symbol="circle-open",
-                line=dict(width=3),
-                opacity=[0.3 if (highlight_chunk and n["id"] not in highlight_nodes) else 1.0
-                         for n in seeds],
-            ),
-            hoverinfo="skip",
-        ))
+        fig.add_trace(
+            go.Scatter(
+                x=[pos[n["id"]][0] for n in seeds],
+                y=[pos[n["id"]][1] for n in seeds],
+                mode="markers",
+                name="Seed entity",
+                showlegend=True,
+                marker=dict(
+                    size=[_node_size(n, max_ppr) + 12 for n in seeds],
+                    # For open symbols Plotly strokes the ring in marker.color;
+                    # marker.line only sets its width. A transparent marker.color
+                    # draws nothing at all.
+                    color="rgba(150,150,150,0.95)",
+                    symbol="circle-open",
+                    line=dict(width=3),
+                    opacity=[
+                        0.3 if (highlight_chunk and n["id"] not in highlight_nodes) else 1.0
+                        for n in seeds
+                    ],
+                ),
+                hoverinfo="skip",
+            )
+        )
 
-    order = ["Query", "Chemical / drug", "Gene / protein", "Disease", "Entity",
-             "Document (waypoint)", "Retrieved chunk"]
+    order = [
+        "Query",
+        "Chemical / drug",
+        "Gene / protein",
+        "Disease",
+        "Entity",
+        "Document (waypoint)",
+        "Retrieved chunk",
+    ]
     for name in order:
         members = groups.get(name)
         if not members:
             continue
         kind = members[0]["kind"]
         colours = [
-            QUERY_COLOR if m["kind"] == "query"
-            else CHUNK_COLOR if m["kind"] == "chunk"
-            else DOC_COLOR if m["kind"] == "document"
+            QUERY_COLOR
+            if m["kind"] == "query"
+            else CHUNK_COLOR
+            if m["kind"] == "chunk"
+            else DOC_COLOR
+            if m["kind"] == "document"
             else TYPE_COLORS.get(m.get("type", ""), FALLBACK_ENTITY)
             for m in members
         ]
         opacity = [
-            0.3 if (highlight_chunk and m["id"] not in highlight_nodes)
+            0.3
+            if (highlight_chunk and m["id"] not in highlight_nodes)
             else (0.5 if not m.get("on_path") else 1.0)
             for m in members
         ]
-        symbol = {"query": "diamond", "chunk": "square",
-                  "document": "square-open"}.get(kind, "circle")
+        symbol = {"query": "diamond", "chunk": "square", "document": "square-open"}.get(
+            kind, "circle"
+        )
         # Chunk labels sit beneath the square rather than beside it, so a long
         # chunk id in the right-most column cannot run off the plot edge.
         textpos = {"query": "bottom center", "chunk": "bottom center"}.get(kind, "top center")
@@ -341,32 +396,36 @@ def retrieval_graph_figure(
                 return _truncate(m["label"], 24)
             return _truncate(m["label"], 24)
 
-        fig.add_trace(go.Scatter(
-            x=[pos[m["id"]][0] for m in members],
-            y=[pos[m["id"]][1] for m in members],
-            mode="markers+text",
-            name=name,
-            text=[node_text(m) for m in members],
-            textposition=textpos,
-            textfont=dict(size=11),
-            marker=dict(
-                size=[_node_size(m, max_ppr) for m in members],
-                color=colours,
-                opacity=opacity,
-                symbol=symbol,
-                line=dict(
-                    # Seeds get a heavy dark outline so the walk's starting
-                    # points stand out whatever their entity type.
-                    width=[3.5 if m["kind"] == "seed" else 1 for m in members],
-                    color=["rgba(20,20,20,0.9)" if m["kind"] == "seed"
-                           else "rgba(255,255,255,0.6)" for m in members],
+        fig.add_trace(
+            go.Scatter(
+                x=[pos[m["id"]][0] for m in members],
+                y=[pos[m["id"]][1] for m in members],
+                mode="markers+text",
+                name=name,
+                text=[node_text(m) for m in members],
+                textposition=textpos,
+                textfont=dict(size=11),
+                marker=dict(
+                    size=[_node_size(m, max_ppr) for m in members],
+                    color=colours,
+                    opacity=opacity,
+                    symbol=symbol,
+                    line=dict(
+                        # Seeds get a heavy dark outline so the walk's starting
+                        # points stand out whatever their entity type.
+                        width=[3.5 if m["kind"] == "seed" else 1 for m in members],
+                        color=[
+                            "rgba(20,20,20,0.9)" if m["kind"] == "seed" else "rgba(255,255,255,0.6)"
+                            for m in members
+                        ],
+                    ),
                 ),
-            ),
-            hovertext=[_hover(m, chunk_texts) for m in members],
-            hoverinfo="text",
-            customdata=[m["id"] for m in members],
-            legendgroup=name,
-        ))
+                hovertext=[_hover(m, chunk_texts) for m in members],
+                hoverinfo="text",
+                customdata=[m["id"] for m in members],
+                legendgroup=name,
+            )
+        )
 
     # Column headers make the hop structure legible at a glance.
     layers = sorted({n["layer"] for n in nodes})
@@ -374,10 +433,17 @@ def retrieval_graph_figure(
     top = max(ys) + 0.75
     for layer in layers:
         header = {0: "Query", 1: "Seed entities"}.get(layer, f"Hop {layer - 1}")
-        annotations.append(dict(
-            x=layer, y=top, xref="x", yref="y", text=f"<b>{header}</b>",
-            showarrow=False, font=dict(size=11, color="rgba(127,127,127,0.95)"),
-        ))
+        annotations.append(
+            dict(
+                x=layer,
+                y=top,
+                xref="x",
+                yref="y",
+                text=f"<b>{header}</b>",
+                showarrow=False,
+                font=dict(size=11, color="rgba(127,127,127,0.95)"),
+            )
+        )
 
     tallest = max((sum(1 for n in nodes if n["layer"] == L) for L in layers), default=1)
     fig.update_layout(
@@ -385,7 +451,11 @@ def retrieval_graph_figure(
         # long query cannot fit beside a node without being clipped.
         title=dict(
             text=f"<b>Query:</b> {_truncate(graph_path.get('query', ''), 120)}",
-            font=dict(size=13), x=0, xanchor="left", y=0.99, yanchor="top",
+            font=dict(size=13),
+            x=0,
+            xanchor="left",
+            y=0.99,
+            yanchor="top",
         ),
         annotations=annotations,
         # Generous vertical spacing: the dashboard's centred layout gives the
@@ -413,15 +483,17 @@ def path_table_rows(graph_path: dict) -> list[dict]:
     """One row per graph-reached chunk: the path the walk took to reach it."""
     rows = []
     for p in sorted(graph_path.get("paths", []), key=lambda p: p["result_rank"]):
-        rows.append({
-            "Rank": p["result_rank"],
-            "Chunk": p["chunk_id"],
-            "Retrieval path": "Query → " + " → ".join(p["labels"]),
-            "Hops": p["hops"],
-            "Graph score": round(p["graph_score"], 5),
-            "Final-hop probability": f"{100 * p['contributor_ppr']:.2f}%",
-            "Origin": "graph only" if p["from_graph_leg"] else "graph + dense",
-        })
+        rows.append(
+            {
+                "Rank": p["result_rank"],
+                "Chunk": p["chunk_id"],
+                "Retrieval path": "Query → " + " → ".join(p["labels"]),
+                "Hops": p["hops"],
+                "Graph score": round(p["graph_score"], 5),
+                "Final-hop probability": f"{100 * p['contributor_ppr']:.2f}%",
+                "Origin": "graph only" if p["from_graph_leg"] else "graph + dense",
+            }
+        )
     return rows
 
 
@@ -470,23 +542,32 @@ def render_retrieval_graph(
 
     c1, c2 = st.columns([1, 2])
     show_context = c1.toggle(
-        "Show context entities", value=True, key=f"{key}_ctx",
+        "Show context entities",
+        value=True,
+        key=f"{key}_ctx",
         help="High-probability entities next to the paths but not on them.",
     )
     options = ["All paths"] + [f"#{p['result_rank']} · {p['chunk_id']}" for p in paths]
     choice = c2.selectbox(
-        "Highlight the path to", options, key=f"{key}_hl",
+        "Highlight the path to",
+        options,
+        key=f"{key}_hl",
         help="Emphasise the walk that reached one chunk and fade the rest.",
     )
     highlight = None if choice == "All paths" else paths[options.index(choice) - 1]["chunk_id"]
 
     fig = retrieval_graph_figure(
-        graph_path, show_context=show_context,
-        highlight_chunk=highlight, chunk_texts=chunk_texts,
+        graph_path,
+        show_context=show_context,
+        highlight_chunk=highlight,
+        chunk_texts=chunk_texts,
     )
     event = st.plotly_chart(
-        fig, width="stretch", key=f"{key}_fig",
-        on_select="rerun", selection_mode="points",
+        fig,
+        width="stretch",
+        key=f"{key}_fig",
+        on_select="rerun",
+        selection_mode="points",
         config={"displaylogo": False, "scrollZoom": True},
     )
     st.caption(
@@ -510,7 +591,9 @@ def render_retrieval_graph(
             continue
         with st.container(border=True):
             if node["kind"] == "chunk":
-                st.markdown(f"**Retrieved chunk #{node.get('result_rank')}** · `{node.get('chunk_id')}`")
+                st.markdown(
+                    f"**Retrieved chunk #{node.get('result_rank')}** · `{node.get('chunk_id')}`"
+                )
                 m1, m2, m3 = st.columns(3)
                 m1.metric("Graph score", f"{node.get('graph_score', 0.0):.5f}")
                 m2.metric("Fused RRF score", f"{node.get('rrf_score', 0.0):.5f}")
@@ -539,8 +622,10 @@ def render_retrieval_graph(
                         + ", ".join(f"#{p['result_rank']} `{p['chunk_id']}`" for p in via)
                     )
                 elif node["kind"] != "query":
-                    st.caption("Context only — the walk passed nearby but no "
-                               "retrieved chunk was reached through this node.")
+                    st.caption(
+                        "Context only — the walk passed nearby but no "
+                        "retrieved chunk was reached through this node."
+                    )
 
     st.markdown("**How the graph reached each chunk**")
     rows = path_table_rows(graph_path)
@@ -594,16 +679,23 @@ def entity_neighbourhood(
 
     def entity_node(nid: str, layer: int, kind: str) -> dict:
         data = digraph.nodes[nid]
-        return {"id": nid, "label": _entity_name(digraph, nid), "kind": kind,
-                "type": str(data.get("__class__", "Entity")), "layer": layer,
-                "n_chunks": len(node_chunks.get(nid, []))}
+        return {
+            "id": nid,
+            "label": _entity_name(digraph, nid),
+            "kind": kind,
+            "type": str(data.get("__class__", "Entity")),
+            "layer": layer,
+            "n_chunks": len(node_chunks.get(nid, [])),
+        }
 
     neighbours = {
-        n for n in set(digraph.successors(focus)) | set(digraph.predecessors(focus))
+        n
+        for n in set(digraph.successors(focus)) | set(digraph.predecessors(focus))
         if not str(n).startswith(DOC_PREFIX) and n != focus
     }
-    ranked = sorted(neighbours, key=lambda n: (-len(node_chunks.get(n, [])),
-                                               _entity_name(digraph, n).lower()))
+    ranked = sorted(
+        neighbours, key=lambda n: (-len(node_chunks.get(n, [])), _entity_name(digraph, n).lower())
+    )
     shown = ranked[:max_neighbours]
 
     nodes = [entity_node(focus, 0, "focus")] + [entity_node(n, 1, "entity") for n in shown]
@@ -613,10 +705,19 @@ def entity_neighbourhood(
             label, rev = digraph.edges[focus, n].get("label", "RELATED_TO"), False
         else:
             label, rev = digraph.edges[n, focus].get("label", "RELATED_TO"), True
-        edges.append({"source": focus, "target": n, "label": label, "reversed": rev,
-                      "relation": (f"{_entity_name(digraph, n)} —{label}→ {_entity_name(digraph, focus)}"
-                                   if rev else
-                                   f"{_entity_name(digraph, focus)} —{label}→ {_entity_name(digraph, n)}")})
+        edges.append(
+            {
+                "source": focus,
+                "target": n,
+                "label": label,
+                "reversed": rev,
+                "relation": (
+                    f"{_entity_name(digraph, n)} —{label}→ {_entity_name(digraph, focus)}"
+                    if rev
+                    else f"{_entity_name(digraph, focus)} —{label}→ {_entity_name(digraph, n)}"
+                ),
+            }
+        )
 
     # Chunks: the focus entity's own first, then a few per related entity, so
     # shared chunks (co-occurrence) show up as squares with several arrows in.
@@ -630,17 +731,32 @@ def entity_neighbourhood(
                 chunks.append(cid)
     chunks = chunks[:max_chunks]
     hidden_chunks = len(set(node_chunks.get(focus, []))) - sum(
-        1 for c in chunks if c in set(node_chunks.get(focus, [])))
+        1 for c in chunks if c in set(node_chunks.get(focus, []))
+    )
 
     for cid in chunks:
-        nodes.append({"id": f"{DOC_PREFIX}{cid}", "label": cid, "kind": "source",
-                      "type": "Source chunk", "layer": 2, "chunk_id": cid})
+        nodes.append(
+            {
+                "id": f"{DOC_PREFIX}{cid}",
+                "label": cid,
+                "kind": "source",
+                "type": "Source chunk",
+                "layer": 2,
+                "chunk_id": cid,
+            }
+        )
     for ent in [focus, *shown]:
         for cid in node_chunks.get(ent, []):
             if cid in chunks:
-                edges.append({"source": ent, "target": f"{DOC_PREFIX}{cid}",
-                              "label": "EXTRACTED_FROM", "reversed": False,
-                              "relation": f"{_entity_name(digraph, ent)} was extracted from {cid}"})
+                edges.append(
+                    {
+                        "source": ent,
+                        "target": f"{DOC_PREFIX}{cid}",
+                        "label": "EXTRACTED_FROM",
+                        "reversed": False,
+                        "relation": f"{_entity_name(digraph, ent)} was extracted from {cid}",
+                    }
+                )
 
     return {
         "focus": focus,
@@ -670,87 +786,138 @@ def entity_graph_figure(view: dict) -> go.Figure:
     for e in edges:
         (x0, y0), (x1, y1) = pos[e["source"]], pos[e["target"]]
         is_source = e["label"] == "EXTRACTED_FROM"
-        annotations.append(dict(
-            x=x1, y=y1, ax=x0, ay=y0, xref="x", yref="y", axref="x", ayref="y",
-            showarrow=True, arrowhead=3, arrowsize=1.0,
-            arrowwidth=1.4 if is_source else 2,
-            arrowcolor=CONTEXT_EDGE if is_source else PATH_EDGE,
-            standoff=size(by_id[e["target"]]) / 2 + 2,
-            startstandoff=size(by_id[e["source"]]) / 2 + 2, text="",
-        ))
+        annotations.append(
+            dict(
+                x=x1,
+                y=y1,
+                ax=x0,
+                ay=y0,
+                xref="x",
+                yref="y",
+                axref="x",
+                ayref="y",
+                showarrow=True,
+                arrowhead=3,
+                arrowsize=1.0,
+                arrowwidth=1.4 if is_source else 2,
+                arrowcolor=CONTEXT_EDGE if is_source else PATH_EDGE,
+                standoff=size(by_id[e["target"]]) / 2 + 2,
+                startstandoff=size(by_id[e["source"]]) / 2 + 2,
+                text="",
+            )
+        )
         if not is_source:  # relation labels only; "extracted from" is implied by the column
             mid_x.append(x0 + 0.45 * (x1 - x0))
             mid_y.append(y0 + 0.45 * (y1 - y0))
             mid_text.append(_short_label(e))
             mid_hover.append(f"<b>{e['label']}</b><br>{e['relation']}")
     if mid_x:
-        fig.add_trace(go.Scatter(
-            x=mid_x, y=mid_y, mode="markers+text", text=mid_text,
-            textposition="top center", textfont=dict(size=10),
-            marker=dict(size=9, color="rgba(127,127,127,0.05)"),
-            hovertext=mid_hover, hoverinfo="text", showlegend=False, name="Relations",
-        ))
+        fig.add_trace(
+            go.Scatter(
+                x=mid_x,
+                y=mid_y,
+                mode="markers+text",
+                text=mid_text,
+                textposition="top center",
+                textfont=dict(size=10),
+                marker=dict(size=9, color="rgba(127,127,127,0.05)"),
+                hovertext=mid_hover,
+                hoverinfo="text",
+                showlegend=False,
+                name="Relations",
+            )
+        )
 
     groups: dict[str, list[dict]] = defaultdict(list)
     for n in nodes:
-        groups["Source chunk" if n["kind"] == "source"
-               else TYPE_NAMES.get(n["type"], "Entity")].append(n)
+        groups[
+            "Source chunk" if n["kind"] == "source" else TYPE_NAMES.get(n["type"], "Entity")
+        ].append(n)
 
     for name in ["Chemical / drug", "Gene / protein", "Disease", "Entity", "Source chunk"]:
         members = groups.get(name)
         if not members:
             continue
-        fig.add_trace(go.Scatter(
-            x=[pos[m["id"]][0] for m in members],
-            y=[pos[m["id"]][1] for m in members],
-            mode="markers+text", name=name,
-            text=[_truncate(m["label"], 26) for m in members],
-            textposition=["bottom center" if m["kind"] == "source" else "top center"
-                          for m in members],
-            textfont=dict(size=11),
-            marker=dict(
-                size=[size(m) for m in members],
-                color=[CHUNK_COLOR if m["kind"] == "source"
-                       else TYPE_COLORS.get(m["type"], FALLBACK_ENTITY) for m in members],
-                symbol=["square" if m["kind"] == "source" else "circle" for m in members],
-                line=dict(
-                    width=[3.5 if m["kind"] == "focus" else 1 for m in members],
-                    color=["rgba(20,20,20,0.9)" if m["kind"] == "focus"
-                           else "rgba(255,255,255,0.6)" for m in members],
+        fig.add_trace(
+            go.Scatter(
+                x=[pos[m["id"]][0] for m in members],
+                y=[pos[m["id"]][1] for m in members],
+                mode="markers+text",
+                name=name,
+                text=[_truncate(m["label"], 26) for m in members],
+                textposition=[
+                    "bottom center" if m["kind"] == "source" else "top center" for m in members
+                ],
+                textfont=dict(size=11),
+                marker=dict(
+                    size=[size(m) for m in members],
+                    color=[
+                        CHUNK_COLOR
+                        if m["kind"] == "source"
+                        else TYPE_COLORS.get(m["type"], FALLBACK_ENTITY)
+                        for m in members
+                    ],
+                    symbol=["square" if m["kind"] == "source" else "circle" for m in members],
+                    line=dict(
+                        width=[3.5 if m["kind"] == "focus" else 1 for m in members],
+                        color=[
+                            "rgba(20,20,20,0.9)"
+                            if m["kind"] == "focus"
+                            else "rgba(255,255,255,0.6)"
+                            for m in members
+                        ],
+                    ),
                 ),
-            ),
-            hovertext=[
-                (f"<b>Source chunk</b><br>{m['chunk_id']}<br><i>Click to read it</i>")
-                if m["kind"] == "source" else
-                (f"<b>{m['label']}</b><br>{TYPE_NAMES.get(m['type'], m['type'])}"
-                 f"<br>Extracted from {m.get('n_chunks', 0)} chunk(s)"
-                 + ("<br><i>Focus entity</i>" if m["kind"] == "focus"
-                    else "<br><i>Click to explore it</i>"))
-                for m in members
-            ],
-            hoverinfo="text", customdata=[m["id"] for m in members], legendgroup=name,
-        ))
+                hovertext=[
+                    (f"<b>Source chunk</b><br>{m['chunk_id']}<br><i>Click to read it</i>")
+                    if m["kind"] == "source"
+                    else (
+                        f"<b>{m['label']}</b><br>{TYPE_NAMES.get(m['type'], m['type'])}"
+                        f"<br>Extracted from {m.get('n_chunks', 0)} chunk(s)"
+                        + (
+                            "<br><i>Focus entity</i>"
+                            if m["kind"] == "focus"
+                            else "<br><i>Click to explore it</i>"
+                        )
+                    )
+                    for m in members
+                ],
+                hoverinfo="text",
+                customdata=[m["id"] for m in members],
+                legendgroup=name,
+            )
+        )
 
     layers = sorted({n["layer"] for n in nodes}) or [0]
     ys = [p[1] for p in pos.values()] or [0.0]
     top = max(ys) + 0.8
     for layer, header in ((0, "Entity"), (1, "Related entities"), (2, "Source chunks")):
         if layer in layers:
-            annotations.append(dict(
-                x=layer, y=top, xref="x", yref="y", text=f"<b>{header}</b>",
-                showarrow=False, font=dict(size=11, color="rgba(127,127,127,0.95)"),
-            ))
+            annotations.append(
+                dict(
+                    x=layer,
+                    y=top,
+                    xref="x",
+                    yref="y",
+                    text=f"<b>{header}</b>",
+                    showarrow=False,
+                    font=dict(size=11, color="rgba(127,127,127,0.95)"),
+                )
+            )
     tallest = max((sum(1 for n in nodes if n["layer"] == L) for L in layers), default=1)
     fig.update_layout(
         annotations=annotations,
         height=max(360, 62 * tallest + 140),
         margin=dict(l=10, r=10, t=40, b=10),
-        hovermode="closest", dragmode="pan", clickmode="event+select",
+        hovermode="closest",
+        dragmode="pan",
+        clickmode="event+select",
         showlegend=True,
         legend=dict(orientation="h", yanchor="bottom", y=1.0, xanchor="left", x=0),
         xaxis=dict(visible=False, range=[min(layers) - 0.45, max(layers) + 0.6]),
         yaxis=dict(visible=False, range=[min(ys) - 0.7, top + 0.35]),
-        plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor="rgba(0,0,0,0)",
     )
     return fig
 
@@ -761,8 +928,11 @@ def render_entity_graph(view: dict, *, key: str) -> str | None:
         st.info("Entity not found in the graph.")
         return None
     event = st.plotly_chart(
-        entity_graph_figure(view), width="stretch", key=f"{key}_fig",
-        on_select="rerun", selection_mode="points",
+        entity_graph_figure(view),
+        width="stretch",
+        key=f"{key}_fig",
+        on_select="rerun",
+        selection_mode="points",
         config={"displaylogo": False, "scrollZoom": True},
     )
     notes = []
@@ -774,8 +944,7 @@ def render_entity_graph(view: dict, *, key: str) -> str | None:
         "Read left to right: the entity, the entities it has a relation with, and "
         "the chunks they were extracted from. A chunk with several arrows in is "
         "where entities co-occur. Click an entity to explore it, or a chunk to "
-        "read it; drag to pan and scroll to zoom."
-        + (f" ({'; '.join(notes)}.)" if notes else "")
+        "read it; drag to pan and scroll to zoom." + (f" ({'; '.join(notes)}.)" if notes else "")
     )
     ids = _selected_ids(event)
     return ids[0] if ids else None

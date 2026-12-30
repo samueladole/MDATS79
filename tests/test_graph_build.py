@@ -38,9 +38,16 @@ def _save(bg, chunk_id, entities, ok=True):
     for e in entities:
         g.add_node(e, name=e.lower(), __class__="ChemicalOrDrug")
         g.add_edge(f"DOC::{chunk_id}", e, label="MENTIONS_COMPOUND")
-    rec = ({"chunk_id": chunk_id, "ok": True, "seconds": 10.0,
-            "graph": nx.node_link_data(g, edges="edges")} if ok else
-           {"chunk_id": chunk_id, "ok": False, "seconds": 3.0, "error": "ValueError: bad json"})
+    rec = (
+        {
+            "chunk_id": chunk_id,
+            "ok": True,
+            "seconds": 10.0,
+            "graph": nx.node_link_data(g, edges="edges"),
+        }
+        if ok
+        else {"chunk_id": chunk_id, "ok": False, "seconds": 3.0, "error": "ValueError: bad json"}
+    )
     bg._saved(chunk_id).write_text(json.dumps(rec))
 
 
@@ -57,8 +64,9 @@ class TestPublish:
     def test_failures_and_pending_are_counted_not_fatal(self, builder):
         _save(builder, "1::chunk_0", ["Aspirin"])
         _save(builder, "2::chunk_0", [], ok=False)
-        m = builder.publish(["1::chunk_0", "2::chunk_0", "3::chunk_0"], corpus_size=3,
-                            label="all", force=True)
+        m = builder.publish(
+            ["1::chunk_0", "2::chunk_0", "3::chunk_0"], corpus_size=3, label="all", force=True
+        )
         assert m["chunks_ok"] == 1 and m["chunks_pending"] == 1
         assert m["failures"] == [{"chunk_id": "2::chunk_0", "error": "ValueError: bad json"}]
 
@@ -73,8 +81,9 @@ class TestPublish:
     def test_never_replaces_a_graph_with_an_empty_one(self, builder):
         builder.GRAPH_PATH.write_text("LIVE")
         builder.MANIFEST_PATH.write_text(json.dumps({"chunks_ok": 298}))
-        m = builder.publish(["1::chunk_0", "2::chunk_0"], corpus_size=2, label="sample",
-                            force=True)  # --publish-only with nothing saved
+        m = builder.publish(
+            ["1::chunk_0", "2::chunk_0"], corpus_size=2, label="sample", force=True
+        )  # --publish-only with nothing saved
         assert m["published"] is False
         assert builder.GRAPH_PATH.read_text() == "LIVE"
 
@@ -92,8 +101,10 @@ class TestSample:
 
         corpus = tmp_path / "corpus.jsonl"
         # 300 rows -> stride 18; every third sampled row is too short to keep.
-        rows = [{"id": f"{i}::chunk_0", "text": ("short" if i % 54 == 0 else "x" * 300)}
-                for i in range(300)]
+        rows = [
+            {"id": f"{i}::chunk_0", "text": ("short" if i % 54 == 0 else "x" * 300)}
+            for i in range(300)
+        ]
         corpus.write_text("".join(json.dumps(r) + "\n" for r in rows))
         picked = builder_config.select_sample(10, corpus)
         assert len(picked) == 10
@@ -110,15 +121,24 @@ class TestKnowledgeBaseScope:
         from pipeline.knowledge_base import KnowledgeBase
 
         kb = KnowledgeBase(
-            name="documents", label="My documents", collection="t_docs",
-            bm25_path=tmp_path / "bm25_documents.jsonl", manifest_path=tmp_path / "m.json",
+            name="documents",
+            label="My documents",
+            collection="t_docs",
+            bm25_path=tmp_path / "bm25_documents.jsonl",
+            manifest_path=tmp_path / "m.json",
             graph_path=tmp_path / "graph" / "documents" / "graph.json",
             node_chunks_path=tmp_path / "graph" / "documents" / "node_to_chunks.json",
         )
         kb.bm25_path.write_text(json.dumps({"id": "doc-1-p1::chunk_0", "text": "Aspirin."}) + "\n")
         monkeypatch.setattr("pipeline.knowledge_base.get_knowledge_base", lambda name: kb)
-        for name in ("CORPUS_PATH", "GRAPH_PATH", "NODE_CHUNKS_PATH", "MANIFEST_PATH",
-                     "EXTRACTIONS_DIR", "WORK_DIR"):
+        for name in (
+            "CORPUS_PATH",
+            "GRAPH_PATH",
+            "NODE_CHUNKS_PATH",
+            "MANIFEST_PATH",
+            "EXTRACTIONS_DIR",
+            "WORK_DIR",
+        ):
             monkeypatch.setattr(bg, name, getattr(bg, name))  # restored after the test
         bg.use_knowledge_base("documents")
         assert kb.graph_path == bg.GRAPH_PATH
@@ -152,11 +172,15 @@ class TestClearDocuments:
         from pipeline import maintenance
         from pipeline.knowledge_base import KnowledgeBase
 
-        kb = KnowledgeBase(name="documents", label="My documents", collection="t_docs",
-                           bm25_path=tmp_path / "bm25.jsonl",
-                           manifest_path=tmp_path / "manifest.json",
-                           graph_path=tmp_path / "graph" / "graph.json",
-                           node_chunks_path=tmp_path / "graph" / "node_to_chunks.json")
+        kb = KnowledgeBase(
+            name="documents",
+            label="My documents",
+            collection="t_docs",
+            bm25_path=tmp_path / "bm25.jsonl",
+            manifest_path=tmp_path / "manifest.json",
+            graph_path=tmp_path / "graph" / "graph.json",
+            node_chunks_path=tmp_path / "graph" / "node_to_chunks.json",
+        )
         kb.bm25_path.write_text("x")
         kb.manifest_path.write_text("{}")
         kb.graph_dir.mkdir()
@@ -194,8 +218,11 @@ class TestBackgroundBuild:
         from pipeline.knowledge_base import KnowledgeBase
 
         return KnowledgeBase(
-            name="documents", label="My documents", collection="t_docs",
-            bm25_path=tmp_path / "bm25.jsonl", manifest_path=tmp_path / "m.json",
+            name="documents",
+            label="My documents",
+            collection="t_docs",
+            bm25_path=tmp_path / "bm25.jsonl",
+            manifest_path=tmp_path / "m.json",
             graph_path=tmp_path / "graph" / "graph.json",
             node_chunks_path=tmp_path / "graph" / "node_to_chunks.json",
         )
@@ -211,8 +238,9 @@ class TestBackgroundBuild:
     def test_progress_counts_saved_extractions_for_this_corpus(self, kb):
         from pipeline import graph_jobs
 
-        kb.bm25_path.write_text("".join(json.dumps({"id": f"d{i}::chunk_0", "text": "t"}) + "\n"
-                                        for i in range(4)))
+        kb.bm25_path.write_text(
+            "".join(json.dumps({"id": f"d{i}::chunk_0", "text": "t"}) + "\n" for i in range(4))
+        )
         (kb.graph_dir / "extractions").mkdir(parents=True)
         for name in ("d0__chunk_0", "d1__chunk_0", "removed-file__chunk_0"):
             (kb.graph_dir / "extractions" / f"{name}.json").write_text("{}")
