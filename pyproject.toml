@@ -8,7 +8,7 @@
 
 [project]
 name        = "ragscope"
-version     = "0.1.0"
+version     = "0.3.0"
 description = "Real-Time Observability and Evaluation Platform for RAG Systems"
 license     = { file = "LICENSE" }
 requires-python = ">=3.12"
