@@ -390,7 +390,7 @@ class TestScoreKindLabelling:
         # and get_by_ids must not carry it twice
         gbi = src.index("def get_by_ids(")
         head = src[:gbi].rsplit("\n", 4)[-4:]
-        assert sum("_reconnect_on_stale_collection" in l for l in head) == 1, (
+        assert sum("_reconnect_on_stale_collection" in line for line in head) == 1, (
             "get_by_ids is double-decorated"
         )
 
@@ -440,8 +440,12 @@ class TestCollectionListing:
     def test_lists_every_collection_with_counts(self, tmp_path):
         a = self._store(tmp_path, "alpha")
         b = self._store(tmp_path, "beta")
-        b._collection.add(ids=["x"], documents=["t"], embeddings=[[0.0, 1.0]],
-                          metadatas=[{"dataset": "documents"}])
+        b._collection.add(
+            ids=["x"],
+            documents=["t"],
+            embeddings=[[0.0, 1.0]],
+            metadatas=[{"dataset": "documents"}],
+        )
         listed = {c["name"]: c for c in a.list_collections()}
         assert set(listed) >= {"alpha", "beta"}
         assert listed["beta"]["count"] == 1 and listed["beta"]["space"] == "cosine"
@@ -449,7 +453,8 @@ class TestCollectionListing:
     def test_metadata_values_counts_each_value(self, tmp_path):
         s = self._store(tmp_path, "docs")
         s._collection.add(
-            ids=["1", "2", "3"], documents=["a", "b", "c"],
+            ids=["1", "2", "3"],
+            documents=["a", "b", "c"],
             embeddings=[[0.0, 1.0], [1.0, 0.0], [1.0, 1.0]],
             metadatas=[{"source": "a.pdf"}, {"source": "a.pdf"}, {"source": "b.md"}],
         )

@@ -30,8 +30,12 @@ def _result(query: str):
         retrieved_chunks=[],
         retrieval_telemetry={"strategy": "dense", "retrieval_ms": 1.0},
         generation_response=GenerationResponse(
-            text="stub answer", model="stub", prompt_tokens=1,
-            completion_tokens=1, total_tokens=2, generation_ms=1.0,
+            text="stub answer",
+            model="stub",
+            prompt_tokens=1,
+            completion_tokens=1,
+            total_tokens=2,
+            generation_ms=1.0,
         ),
         token_usage=TokenUsage(
             prompt_tokens=1, completion_tokens=1, total_tokens=2, estimated_cost_usd=0.0

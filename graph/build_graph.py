@@ -46,6 +46,7 @@ Options
 
 A bare number is still accepted as the concurrency (``build_graph.py 8``).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -108,8 +109,10 @@ def normalise(g: nx.DiGraph, chunk_id: str) -> nx.DiGraph:
     for nid, data in g.nodes(data=True):
         if data.get("__class__") == ROOT_CLASS:
             remap[nid] = f"DOC::{chunk_id}"
-            out.add_node(remap[nid], **{**data, "source_id": chunk_id,
-                                        "name": chunk_id, "__class__": ROOT_CLASS})
+            out.add_node(
+                remap[nid],
+                **{**data, "source_id": chunk_id, "name": chunk_id, "__class__": ROOT_CLASS},
+            )
         elif JUNK_NAME.match(node_name(data)):
             continue
         else:
@@ -143,11 +146,19 @@ def extract_one(chunk_id: str, text: str) -> dict:
     source.write_text(text)
     try:
         g = normalise(run_pipeline(build_config(source)).knowledge_graph, chunk_id)
-        record = {"chunk_id": chunk_id, "ok": True, "seconds": round(time.time() - t0, 2),
-                  "graph": nx.node_link_data(g, edges="edges")}
+        record = {
+            "chunk_id": chunk_id,
+            "ok": True,
+            "seconds": round(time.time() - t0, 2),
+            "graph": nx.node_link_data(g, edges="edges"),
+        }
     except Exception as exc:  # noqa: BLE001 - a failed chunk is recorded, not fatal
-        record = {"chunk_id": chunk_id, "ok": False, "seconds": round(time.time() - t0, 2),
-                  "error": f"{type(exc).__name__}: {str(exc)[:300]}"}
+        record = {
+            "chunk_id": chunk_id,
+            "ok": False,
+            "seconds": round(time.time() - t0, 2),
+            "error": f"{type(exc).__name__}: {str(exc)[:300]}",
+        }
     finally:
         source.unlink(missing_ok=True)
     _write_atomic(_saved(chunk_id), json.dumps(record, default=str))
@@ -173,8 +184,10 @@ def use_knowledge_base(name: str) -> None:
 def target_chunks(all_chunks: bool, sample: int = SAMPLE_SIZE) -> list[tuple[str, str]]:
     """(chunk_id, text) for every chunk in scope."""
     if not CORPUS_PATH.exists():
-        sys.exit(f"{CORPUS_PATH} not found: index the corpus first "
-                 "(scripts/fetch_index.py, pipeline/ingestion.py or the Knowledge Base page)")
+        sys.exit(
+            f"{CORPUS_PATH} not found: index the corpus first "
+            "(scripts/fetch_index.py, pipeline/ingestion.py or the Knowledge Base page)"
+        )
     if not all_chunks:
         return select_sample(sample, CORPUS_PATH)
     out = []
@@ -250,17 +263,24 @@ def publish(scope: list[str], corpus_size: int, label: str, *, force: bool = Fal
     # Never replace a graph with an empty one (for example --publish-only with
     # no saved extractions), and keep a larger graph while a build is under way.
     if (ok_now == 0 and live) or (pending and not force and ok_now < live):
-        print(f"  kept the live graph ({live:,} chunks) until this build overtakes it "
-              f"({ok_now:,} so far)", flush=True)
-        return {"chunks_ok": ok_now, "corpus_coverage_pct":
-                round(100 * ok_now / corpus_size, 2) if corpus_size else None,
-                "chunks_in_scope": len(scope), "chunks_pending": pending,
-                "entity_nodes": None, "entity_entity_edges": None, "published": False}
+        print(
+            f"  kept the live graph ({live:,} chunks) until this build overtakes it "
+            f"({ok_now:,} so far)",
+            flush=True,
+        )
+        return {
+            "chunks_ok": ok_now,
+            "corpus_coverage_pct": round(100 * ok_now / corpus_size, 2) if corpus_size else None,
+            "chunks_in_scope": len(scope),
+            "chunks_pending": pending,
+            "entity_nodes": None,
+            "entity_entity_edges": None,
+            "published": False,
+        }
 
     GRAPH_PATH.parent.mkdir(parents=True, exist_ok=True)
     _write_atomic(GRAPH_PATH, json.dumps(nx.node_link_data(merged, edges="edges"), default=str))
-    _write_atomic(NODE_CHUNKS_PATH,
-                  json.dumps({k: sorted(v) for k, v in node_to_chunks.items()}))
+    _write_atomic(NODE_CHUNKS_PATH, json.dumps({k: sorted(v) for k, v in node_to_chunks.items()}))
 
     unique = merged.number_of_nodes()
     multi = sum(1 for v in node_to_chunks.values() if len(v) > 1)
@@ -287,8 +307,9 @@ def publish(scope: list[str], corpus_size: int, label: str, *, force: bool = Fal
         "extractor": EXTRACTOR_MODEL,
         "doc_nodes": len(is_doc),
         "entity_nodes": unique - len(is_doc),
-        "entity_entity_edges": sum(1 for u, v in merged.edges()
-                                   if u not in is_doc and v not in is_doc),
+        "entity_entity_edges": sum(
+            1 for u, v in merged.edges() if u not in is_doc and v not in is_doc
+        ),
         "published_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
     }
     _write_atomic(MANIFEST_PATH, json.dumps(manifest, indent=2))
@@ -308,11 +329,19 @@ def main(argv: list[str] | None = None) -> int:
     if argv and argv[0].isdigit():  # legacy form: build_graph.py 8
         argv = ["--concurrency", argv[0], *argv[1:]]
     parser = argparse.ArgumentParser(description="Build the knowledge graph for graph retrieval.")
-    parser.add_argument("--kb", choices=["bioasq", "documents"], default="bioasq",
-                        help="knowledge base to build the graph for")
+    parser.add_argument(
+        "--kb",
+        choices=["bioasq", "documents"],
+        default="bioasq",
+        help="knowledge base to build the graph for",
+    )
     parser.add_argument("--all", action="store_true", help="every BioASQ chunk, not the sample")
-    parser.add_argument("--sample", type=int, default=SAMPLE_SIZE,
-                        help=f"sample size when not --all (default {SAMPLE_SIZE})")
+    parser.add_argument(
+        "--sample",
+        type=int,
+        default=SAMPLE_SIZE,
+        help=f"sample size when not --all (default {SAMPLE_SIZE})",
+    )
     parser.add_argument("--concurrency", type=int, default=4)
     parser.add_argument("--limit", type=int, default=None, help="at most N new chunks this run")
     parser.add_argument("--retry-failed", action="store_true")
@@ -337,8 +366,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         from docling_graph import run_pipeline
     except ImportError:
-        sys.exit("docling-graph is not installed. It is an optional extra:\n"
-                 "  uv sync --extra graph")
+        sys.exit(
+            "docling-graph is not installed. It is an optional extra:\n  uv sync --extra graph"
+        )
 
     other = running_build_pid()
     if other and other != os.getpid():
@@ -363,12 +393,17 @@ def _extract_and_publish(args, chunks, scope, label, corpus_size) -> int:
     done_before = len(chunks) - len(todo)
     if args.limit is not None:
         todo = todo[: args.limit]
-    print(f"scope: {label}, {len(chunks):,} chunks; {done_before:,} already extracted; "
-          f"{len(todo):,} to extract now (concurrency {args.concurrency})", flush=True)
+    print(
+        f"scope: {label}, {len(chunks):,} chunks; {done_before:,} already extracted; "
+        f"{len(todo):,} to extract now (concurrency {args.concurrency})",
+        flush=True,
+    )
     if not todo:
         m = publish(scope, corpus_size, label)
-        print(f"nothing to extract; graph published ({m['chunks_ok']:,} chunks, "
-              f"{m['corpus_coverage_pct']}% of the corpus)")
+        print(
+            f"nothing to extract; graph published ({m['chunks_ok']:,} chunks, "
+            f"{m['corpus_coverage_pct']}% of the corpus)"
+        )
         return 0
 
     stop = {"now": False}
@@ -387,8 +422,10 @@ def _extract_and_publish(args, chunks, scope, label, corpus_size) -> int:
         # A bounded window of futures, so a 30,000-chunk run neither queues
         # everything up front nor loses more than the in-flight chunks on stop.
         queue = iter(todo)
-        running = {pool.submit(extract_one, cid, text) for cid, text in
-                   [next(queue) for _ in range(min(args.concurrency * 2, len(todo)))]}
+        running = {
+            pool.submit(extract_one, cid, text)
+            for cid, text in [next(queue) for _ in range(min(args.concurrency * 2, len(todo)))]
+        }
         while running:
             done = next(as_completed(running))
             running.discard(done)
@@ -402,25 +439,35 @@ def _extract_and_publish(args, chunks, scope, label, corpus_size) -> int:
             if finished % 25 == 0 or not running:
                 rate = (time.time() - t0) / finished
                 left = len(todo) - finished
-                print(f"  {finished:,}/{len(todo):,} extracted, {failed} failed  "
-                      f"{rate:.1f} s/chunk  ~{_fmt_hours(rate * left)} left", flush=True)
+                print(
+                    f"  {finished:,}/{len(todo):,} extracted, {failed} failed  "
+                    f"{rate:.1f} s/chunk  ~{_fmt_hours(rate * left)} left",
+                    flush=True,
+                )
             if finished % args.publish_every == 0:
                 m = publish(scope, corpus_size, label)
-                print(f"  published: {m['chunks_ok']:,} chunks, "
-                      f"{m['corpus_coverage_pct']}% of the corpus", flush=True)
+                print(
+                    f"  published: {m['chunks_ok']:,} chunks, "
+                    f"{m['corpus_coverage_pct']}% of the corpus",
+                    flush=True,
+                )
     finally:
         pool.shutdown(wait=True, cancel_futures=True)
         m = publish(scope, corpus_size, label)
         print(f"\n=== {'STOPPED' if stop['now'] else 'RUN COMPLETE'} ===")
         print(f"this run: {finished:,} chunks in {_fmt_hours(time.time() - t0)}, {failed} failed")
         if m.get("published") is False:
-            print(f"extracted so far: {m['chunks_ok']:,} of {m['chunks_in_scope']:,} chunks "
-                  f"({m['chunks_pending']:,} still to do); rerun the same command to resume")
+            print(
+                f"extracted so far: {m['chunks_ok']:,} of {m['chunks_in_scope']:,} chunks "
+                f"({m['chunks_pending']:,} still to do); rerun the same command to resume"
+            )
         else:
-            print(f"graph: {m['chunks_ok']:,} of {m['chunks_in_scope']:,} chunks in scope "
-                  f"({m['chunks_pending']:,} still to do), {m['corpus_coverage_pct']}% of the "
-                  f"corpus; {m['entity_nodes']:,} entities, "
-                  f"{m['entity_entity_edges']:,} entity relations")
+            print(
+                f"graph: {m['chunks_ok']:,} of {m['chunks_in_scope']:,} chunks in scope "
+                f"({m['chunks_pending']:,} still to do), {m['corpus_coverage_pct']}% of the "
+                f"corpus; {m['entity_nodes']:,} entities, "
+                f"{m['entity_entity_edges']:,} entity relations"
+            )
     return 0
 
 

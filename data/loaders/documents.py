@@ -67,9 +67,11 @@ def load_documents(source_dir: Path | str) -> list[dict]:
             f"there, or pass another folder with --source."
         )
 
-    files = sorted(p for p in root.rglob("*")
-                   if p.is_file() and p.suffix.lower() in SUPPORTED_SUFFIXES
-                   and not p.name.startswith("."))
+    files = sorted(
+        p
+        for p in root.rglob("*")
+        if p.is_file() and p.suffix.lower() in SUPPORTED_SUFFIXES and not p.name.startswith(".")
+    )
     passages: list[dict] = []
     for path in files:
         source = path.relative_to(root).as_posix()

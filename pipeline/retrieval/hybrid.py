@@ -214,7 +214,7 @@ class HybridRetriever(BaseRetriever):
 
         # Pair scores with IDs and texts; sort descending
         scored = sorted(
-            zip(self._corpus_ids, self._corpus_texts, scores),
+            zip(self._corpus_ids, self._corpus_texts, scores, strict=True),
             key=lambda x: x[2],
             reverse=True,
         )

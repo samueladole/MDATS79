@@ -31,11 +31,15 @@ def graph_artefacts(tmp_path):
     gp = tmp_path / "graph.json"
     gp.write_text(json.dumps(networkx.node_link_data(g, edges="edges"), default=str))
     ncp = tmp_path / "node_to_chunks.json"
-    ncp.write_text(json.dumps({
-        "Drug_aspirin": ["doc1::chunk_0"],
-        "Dis_headache": ["doc1::chunk_0", "doc2::chunk_0"],
-        "Drug_ibuprofen": ["doc2::chunk_0"],
-    }))
+    ncp.write_text(
+        json.dumps(
+            {
+                "Drug_aspirin": ["doc1::chunk_0"],
+                "Dis_headache": ["doc1::chunk_0", "doc2::chunk_0"],
+                "Drug_ibuprofen": ["doc2::chunk_0"],
+            }
+        )
+    )
     return gp, ncp
 
 
@@ -44,9 +48,11 @@ class _FakeEmbedder:
 
     def _vec(self, text: str) -> list[float]:
         t = text.lower()
-        return [1.0 if "aspirin" in t else 0.0,
-                1.0 if "headache" in t else 0.0,
-                1.0 if "ibuprofen" in t else 0.0]
+        return [
+            1.0 if "aspirin" in t else 0.0,
+            1.0 if "headache" in t else 0.0,
+            1.0 if "ibuprofen" in t else 0.0,
+        ]
 
     def embed_query(self, text):
         return self._vec(text)
@@ -60,8 +66,13 @@ class _FakeStore:
         from pipeline.vectorstore import RetrievedChunk
 
         return {
-            i: RetrievedChunk(chunk_id=i, text=f"text of {i}", score=0.0,
-                              metadata={"dataset": "bioasq_factoid"}, score_kind="none")
+            i: RetrievedChunk(
+                chunk_id=i,
+                text=f"text of {i}",
+                score=0.0,
+                metadata={"dataset": "bioasq_factoid"},
+                score_kind="none",
+            )
             for i in ids
         }
 
@@ -80,8 +91,11 @@ def _build(graph_artefacts, monkeypatch, dense_results=()):
 
     monkeypatch.setattr(graph_mod, "DenseRetriever", _FakeDense)
     return graph_mod.GraphRetriever(
-        graph_path=gp, node_chunks_path=ncp,
-        vector_store=_FakeStore(), embedding_generator=_FakeEmbedder(), top_k=5,
+        graph_path=gp,
+        node_chunks_path=ncp,
+        vector_store=_FakeStore(),
+        embedding_generator=_FakeEmbedder(),
+        top_k=5,
     )
 
 
@@ -97,10 +111,12 @@ class TestGraphRetriever:
         from pipeline.retrieval.graph import GraphRetriever
 
         with pytest.raises(FileNotFoundError, match="Graph artefacts missing"):
-            GraphRetriever(graph_path=tmp_path / "nope.json",
-                           node_chunks_path=tmp_path / "nope2.json",
-                           vector_store=_FakeStore(),
-                           embedding_generator=_FakeEmbedder())
+            GraphRetriever(
+                graph_path=tmp_path / "nope.json",
+                node_chunks_path=tmp_path / "nope2.json",
+                vector_store=_FakeStore(),
+                embedding_generator=_FakeEmbedder(),
+            )
 
     def test_document_nodes_are_never_returned_as_seeds(self, graph_artefacts, monkeypatch):
         r = _build(graph_artefacts, monkeypatch)
@@ -131,11 +147,22 @@ class TestGraphRetriever:
     def test_telemetry_carries_every_whitelisted_key(self, graph_artefacts, monkeypatch):
         r = _build(graph_artefacts, monkeypatch)
         _, tel = r.retrieve("aspirin")
-        for key in ("strategy", "score_kind", "retrieval_ms", "chunks_retrieved",
-                    "top_score", "mean_score", "graph_seed_ms", "graph_traverse_ms",
-                    "graph_score_ms", "graph_seeds_found", "graph_seed_labels",
-                    "graph_subgraph_nodes", "graph_subgraph_edges",
-                    "graph_chunks_from_graph_leg"):
+        for key in (
+            "strategy",
+            "score_kind",
+            "retrieval_ms",
+            "chunks_retrieved",
+            "top_score",
+            "mean_score",
+            "graph_seed_ms",
+            "graph_traverse_ms",
+            "graph_score_ms",
+            "graph_seeds_found",
+            "graph_seed_labels",
+            "graph_subgraph_nodes",
+            "graph_subgraph_edges",
+            "graph_chunks_from_graph_leg",
+        ):
             assert key in tel, f"missing telemetry key: {key}"
         assert tel["strategy"] == "graph"
 
@@ -186,8 +213,9 @@ class TestPathGraph:
         assert {"nodes", "edges", "paths", "query"} <= set(pg)
 
     def test_absent_when_nothing_seeds(self, graph_artefacts, monkeypatch):
-        _, pg = self._path_graph(graph_artefacts, monkeypatch,
-                                 query="entirely unrelated quantum chromodynamics")
+        _, pg = self._path_graph(
+            graph_artefacts, monkeypatch, query="entirely unrelated quantum chromodynamics"
+        )
         assert pg is None
 
     def test_path_edges_form_a_dag(self, graph_artefacts, monkeypatch):
@@ -220,8 +248,7 @@ class TestPathGraph:
     ):
         _, pg = self._path_graph(graph_artefacts, monkeypatch)
         doc2 = next(p for p in pg["paths"] if p["chunk_id"] == "doc2::chunk_0")
-        last = next(e for e in pg["edges"]
-                    if e["target"] == "DOC::doc2::chunk_0" and e["on_path"])
+        last = next(e for e in pg["edges"] if e["target"] == "DOC::doc2::chunk_0" and e["on_path"])
         assert last["label"] in ("EXTRACTED_FROM", "MENTIONS_COMPOUND")
         assert doc2["hops"] >= 2
 
@@ -260,12 +287,20 @@ class TestPathGraph:
         r = _build(graph_artefacts, monkeypatch)
         chunks, tel = r.retrieve("aspirin")
         record = build_record(
-            query_id="q1", query="aspirin", dataset="interactive", query_type="factoid",
-            llm_model="llama3", retrieval_strategy="graph",
-            retrieved_chunks=chunks, retrieval_telemetry=tel,
-            answer="a", generation_ms=1.0, e2e_ms=2.0,
-            token_usage=TokenUsage(prompt_tokens=1, completion_tokens=1,
-                                   total_tokens=2, estimated_cost_usd=0.0),
+            query_id="q1",
+            query="aspirin",
+            dataset="interactive",
+            query_type="factoid",
+            llm_model="llama3",
+            retrieval_strategy="graph",
+            retrieved_chunks=chunks,
+            retrieval_telemetry=tel,
+            answer="a",
+            generation_ms=1.0,
+            e2e_ms=2.0,
+            token_usage=TokenUsage(
+                prompt_tokens=1, completion_tokens=1, total_tokens=2, estimated_cost_usd=0.0
+            ),
         )
         assert record["graph_path"] == tel["graph_path"]
 
@@ -285,12 +320,18 @@ class TestGraphIndexCache:
 
         gp, ncp = graph_artefacts
         monkeypatch.setattr(graph_mod, "DenseRetriever", lambda *a, **k: None)
-        a = graph_mod.GraphRetriever(graph_path=gp, node_chunks_path=ncp,
-                                     vector_store=_FakeStore(),
-                                     embedding_generator=_CountingEmbedder())
-        b = graph_mod.GraphRetriever(graph_path=gp, node_chunks_path=ncp,
-                                     vector_store=_FakeStore(),
-                                     embedding_generator=_CountingEmbedder())
+        a = graph_mod.GraphRetriever(
+            graph_path=gp,
+            node_chunks_path=ncp,
+            vector_store=_FakeStore(),
+            embedding_generator=_CountingEmbedder(),
+        )
+        b = graph_mod.GraphRetriever(
+            graph_path=gp,
+            node_chunks_path=ncp,
+            vector_store=_FakeStore(),
+            embedding_generator=_CountingEmbedder(),
+        )
         assert len(calls) == 1
         assert a._graph is b._graph
 
@@ -298,8 +339,9 @@ class TestGraphIndexCache:
         gp, ncp = graph_artefacts
         first = _build(graph_artefacts, monkeypatch)
         data = json.loads(gp.read_text())
-        data["nodes"].append({"id": "Drug_naproxen", "name": "naproxen",
-                              "__class__": "ChemicalOrDrug"})
+        data["nodes"].append(
+            {"id": "Drug_naproxen", "name": "naproxen", "__class__": "ChemicalOrDrug"}
+        )
         gp.write_text(json.dumps(data))
         second = _build(graph_artefacts, monkeypatch)
         assert "naproxen" in second._labels

@@ -39,8 +39,10 @@ def main() -> int:
     for pmcid in PMCIDS:
         meta = json.loads(_get(f"{BUCKET}/{pmcid}.1/{pmcid}.1.json"))
         if meta.get("license_code") != "CC BY" or meta.get("is_retracted"):
-            print(f"Skipped {pmcid}: licence {meta.get('license_code')}, "
-                  f"retracted={meta.get('is_retracted')}.")
+            print(
+                f"Skipped {pmcid}: licence {meta.get('license_code')}, "
+                f"retracted={meta.get('is_retracted')}."
+            )
             continue
         key, _, md5 = meta["pdf_url"].removeprefix("s3://pmc-oa-opendata/").partition("?md5=")
         target = OUT_DIR / f"{pmcid}.pdf"
@@ -51,16 +53,20 @@ def main() -> int:
                 continue
             target.write_bytes(data)
         print(f"{pmcid}: {meta['title'][:80]}")
-        credits.append(f"- **{pmcid}.pdf**: {meta['title']} {meta['citation']} "
-                       f"Licence: {meta['license_code']}. https://pmc.ncbi.nlm.nih.gov/articles/{pmcid}/")
+        credits.append(
+            f"- **{pmcid}.pdf**: {meta['title']} {meta['citation']} "
+            f"Licence: {meta['license_code']}. https://pmc.ncbi.nlm.nih.gov/articles/{pmcid}/"
+        )
 
     (OUT_DIR / "ATTRIBUTION.md").write_text(
         "# Example documents\n\n"
         "Open-access articles from PubMed Central, redistributed under their "
         "Creative Commons Attribution (CC BY) licences.\n\n" + "\n".join(credits) + "\n"
     )
-    print(f"\n{len(credits)} papers in {OUT_DIR}. Index them with:\n"
-          "  uv run python pipeline/ingestion.py --corpus documents")
+    print(
+        f"\n{len(credits)} papers in {OUT_DIR}. Index them with:\n"
+        "  uv run python pipeline/ingestion.py --corpus documents"
+    )
     return 0 if credits else 1
 
 

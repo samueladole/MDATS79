@@ -316,14 +316,18 @@ def load_bm25_corpus(path: Path | None = None) -> tuple[list[str], list[str]]:
     path = Path(path) if path is not None else BM25_CORPUS_PATH
     if not path.exists():
         if path.name == "bm25_documents.jsonl":
-            how = ("Add files on the dashboard's Knowledge Base page, or run:\n"
-                   "  uv run python pipeline/ingestion.py --corpus documents")
+            how = (
+                "Add files on the dashboard's Knowledge Base page, or run:\n"
+                "  uv run python pipeline/ingestion.py --corpus documents"
+            )
         else:
-            how = ("Fetch the prebuilt index, or run ingestion:\n"
-                   "  uv run python scripts/fetch_index.py\n"
-                   "  uv run python pipeline/ingestion.py --corpus all\n"
-                   "  # Docker:\n"
-                   "  docker compose exec ragscope uv run python pipeline/ingestion.py --corpus all")
+            how = (
+                "Fetch the prebuilt index, or run ingestion:\n"
+                "  uv run python scripts/fetch_index.py\n"
+                "  uv run python pipeline/ingestion.py --corpus all\n"
+                "  # Docker:\n"
+                "  docker compose exec ragscope uv run python pipeline/ingestion.py --corpus all"
+            )
         raise FileNotFoundError(f"BM25 corpus not found at '{path}'.\n{how}")
 
     ids: list[str] = []
@@ -396,9 +400,7 @@ def _load_all_passages(
     return all_passages, stats
 
 
-def _resolve_datasets(
-    corpus: str, source: Path | str | None = None
-) -> list[tuple[str, callable]]:
+def _resolve_datasets(corpus: str, source: Path | str | None = None) -> list[tuple[str, callable]]:
     """
     Map the ``corpus`` argument to (dataset_name, loader_function) pairs.
 
@@ -569,7 +571,7 @@ def _flush(
         bm25_fh.write(orjson.dumps({"id": chunk.chunk_id, "text": chunk.text}) + b"\n")
 
     # Update per-dataset statistics
-    for chunk, ds_name in zip(chunk_buf, dataset_buf):
+    for ds_name in dataset_buf:
         if ds_name in dataset_stats:
             dataset_stats[ds_name].chunks_created += 1
             dataset_stats[ds_name].chunks_upserted += 1

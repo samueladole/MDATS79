@@ -7,6 +7,7 @@ it, because several failure modes are silent.
 It also holds every path the graph scripts use. They all come from the project
 settings, so the builder writes exactly where the retriever reads.
 """
+
 import json
 import os
 import sys
@@ -25,12 +26,12 @@ def _in_repo(path: Path) -> Path:
 
 # The BioASQ benchmark's graph. graph/build_graph.py --kb documents switches
 # every path to the documents knowledge base (see pipeline/knowledge_base.py).
-GRAPH_PATH = _in_repo(settings.graph_path)                    # data/graph/graph.json
+GRAPH_PATH = _in_repo(settings.graph_path)  # data/graph/graph.json
 NODE_CHUNKS_PATH = _in_repo(settings.graph_node_chunks_path)  # data/graph/node_to_chunks.json
 GRAPH_DIR = GRAPH_PATH.parent
 MANIFEST_PATH = GRAPH_DIR / "manifest.json"
-EXTRACTIONS_DIR = GRAPH_DIR / "extractions"       # one saved result per extracted chunk
-WORK_DIR = GRAPH_DIR / "work"                     # one temporary file per chunk in flight
+EXTRACTIONS_DIR = GRAPH_DIR / "extractions"  # one saved result per extracted chunk
+WORK_DIR = GRAPH_DIR / "work"  # one temporary file per chunk in flight
 CORPUS_PATH = REPO_ROOT / "data" / "bm25_corpus.jsonl"
 
 #: Size of the corpus-principled sample behind the published graph.
@@ -63,6 +64,7 @@ def select_sample(n: int = SAMPLE_SIZE, corpus_path: Path = CORPUS_PATH) -> list
                 break
     return sorted(picked[:n], key=lambda p: p[0].replace("::", "__"))
 
+
 # The Ollama address: the project's setting, unless the shell sets
 # OLLAMA_BASE_URL. It is passed to docling-graph explicitly (llm_overrides
 # below), because docling-graph 1.9.1 ignores the environment variable: its
@@ -73,8 +75,13 @@ os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 EXTRACTOR_MODEL = "llama3.2:latest"
 
 
-def build_config(source_file: Path, *, model: str = EXTRACTOR_MODEL,
-                 output_dir: Path | None = None, dump: bool = False) -> dict:
+def build_config(
+    source_file: Path,
+    *,
+    model: str = EXTRACTOR_MODEL,
+    output_dir: Path | None = None,
+    dump: bool = False,
+) -> dict:
     """Config for extracting ONE chunk file into a graph.
 
     source_file must be a single file, never a directory: given a directory,
@@ -87,8 +94,10 @@ def build_config(source_file: Path, *, model: str = EXTRACTOR_MODEL,
         "backend": "llm",
         "inference": "local",
         "models": {
-            "llm": {"local": {"model": model, "provider": "ollama"},
-                    "remote": {"model": model, "provider": "ollama"}},
+            "llm": {
+                "local": {"model": model, "provider": "ollama"},
+                "remote": {"model": model, "provider": "ollama"},
+            },
             "vlm": {"local": {"model": "numind/NuExtract-2.0-8B", "provider": "docling"}},
         },
         # one-to-one is page-based; a markdown DoclingDocument has ZERO pages,

@@ -66,7 +66,7 @@ def running_pid(kb: KnowledgeBase) -> int | None:
 class BuildStatus:
     running: bool
     extracted: int  # chunks with a saved extraction (succeeded or failed)
-    total: int      # chunks in the knowledge base's corpus
+    total: int  # chunks in the knowledge base's corpus
     log_tail: str
 
 
@@ -76,21 +76,23 @@ def build_status(kb: KnowledgeBase, tail_lines: int = 6) -> BuildStatus:
         with kb.bm25_path.open() as fh:
             ids = [json.loads(line)["id"] for line in fh if line.strip()]
     saved = kb.graph_dir / "extractions"
-    extracted = sum(1 for cid in ids
-                    if (saved / f"{cid.replace('::', '__')}.json").exists())
+    extracted = sum(1 for cid in ids if (saved / f"{cid.replace('::', '__')}.json").exists())
     log = log_path(kb)
     tail = ""
     if log.exists():
         tail = "\n".join(log.read_text(errors="replace").splitlines()[-tail_lines:])
-    return BuildStatus(running=running_pid(kb) is not None, extracted=extracted,
-                       total=len(ids), log_tail=tail)
+    return BuildStatus(
+        running=running_pid(kb) is not None, extracted=extracted, total=len(ids), log_tail=tail
+    )
 
 
 def start_build(kb: KnowledgeBase) -> str:
     """Start building ``kb``'s graph in the background. Returns a status message."""
     if not docling_installed():
-        return ("The graph builder needs the optional docling-graph extra, which is not "
-                "installed here. Install it with `uv sync --extra graph`.")
+        return (
+            "The graph builder needs the optional docling-graph extra, which is not "
+            "installed here. Install it with `uv sync --extra graph`."
+        )
     if running_pid(kb):
         return "A graph build is already running for this knowledge base."
     if not kb.bm25_path.exists():
@@ -99,8 +101,11 @@ def start_build(kb: KnowledgeBase) -> str:
     with log_path(kb).open("w") as log:
         proc = subprocess.Popen(
             [sys.executable, str(BUILDER), "--kb", kb.name],
-            cwd=PROJECT_ROOT, stdout=log, stderr=subprocess.STDOUT,
-            stdin=subprocess.DEVNULL, start_new_session=True,
+            cwd=PROJECT_ROOT,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            stdin=subprocess.DEVNULL,
+            start_new_session=True,
         )
     _PROCS[proc.pid] = proc
     # Written here as well as by the builder, so a second click cannot start

@@ -51,11 +51,15 @@ def main() -> int:
 
     plan = []
     if args.documents:
-        plan.append("your documents' index (ChromaDB collection, BM25 file, manifest, graph)"
-                    + (" AND the uploaded files" if args.delete_document_files else ""))
+        plan.append(
+            "your documents' index (ChromaDB collection, BM25 file, manifest, graph)"
+            + (" AND the uploaded files" if args.delete_document_files else "")
+        )
     if args.graph:
-        plan.append("the BioASQ knowledge graph (graph, node-to-chunk index, manifest)"
-                    + (" AND the saved extractions" if args.delete_extractions else ""))
+        plan.append(
+            "the BioASQ knowledge graph (graph, node-to-chunk index, manifest)"
+            + (" AND the saved extractions" if args.delete_extractions else "")
+        )
     print("This will delete:\n  - " + "\n  - ".join(plan))
     if not args.yes and input("Continue? [y/N] ").strip().lower() not in ("y", "yes"):
         print("Cancelled.")

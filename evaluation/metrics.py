@@ -182,7 +182,7 @@ def pearson_r(x: list[float], y: list[float]) -> float | None:
     """
     pairs = [
         (xi, yi)
-        for xi, yi in zip(x, y)
+        for xi, yi in zip(x, y, strict=True)
         if xi is not None and yi is not None and not math.isnan(xi) and not math.isnan(yi)
     ]
     n = len(pairs)
@@ -209,7 +209,6 @@ EVAL_METRICS = [
     "total_tokens",
     "estimated_cost_usd",
 ]
-
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────

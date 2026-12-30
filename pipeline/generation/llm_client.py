@@ -30,6 +30,7 @@ def _is_server_error(exc: BaseException) -> bool:
     """True for an HTTP 5xx response from Ollama."""
     return isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code >= 500
 
+
 # ── Response type ─────────────────────────────────────────────────────────────
 
 
@@ -86,7 +87,7 @@ class BaseLLMClient(ABC):
         "If the context does not contain enough information to answer confidently, "
         "state that clearly. Do not use any prior knowledge or make assumptions "
         "beyond what is explicitly stated in the context. "
-        "Keep your answer concise and directly address the question." \
+        "Keep your answer concise and directly address the question."
         "\n\nIMPORTANT: Only use the provided context. Do not use outside knowledge."
     )
 

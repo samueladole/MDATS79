@@ -5,6 +5,8 @@ Inspect individual telemetry records in detail:
 retrieved chunks, scores, latency decomposition, and answers.
 """
 
+# ruff: noqa: E402  (the title renders before the heavier imports below)
+
 from __future__ import annotations
 
 import pandas as pd
@@ -130,13 +132,14 @@ if record.get("retrieval_strategy") == "graph":
         render_retrieval_graph(
             record["graph_path"],
             chunk_texts={
-                c.get("chunk_id", ""): c.get("text", "")
-                for c in record.get("retrieved_chunks", [])
+                c.get("chunk_id", ""): c.get("text", "") for c in record.get("retrieved_chunks", [])
             },
             key=f"qe_graph_{record.get('record_id', selected_label)}",
         )
     elif record.get("graph_seeds_found", 0) == 0:
-        st.info("No entity in this query matched the knowledge graph, so there was no walk to draw.")
+        st.info(
+            "No entity in this query matched the knowledge graph, so there was no walk to draw."
+        )
     else:
         st.info(
             "This record predates path capture: the graph was traversed, but the "
@@ -158,7 +161,8 @@ def _graph_details(passage: dict) -> None:
         st.caption("Reached via these graph entities:")
         st.dataframe(
             [{"Entity": v.get("node", ""), "PageRank mass": v.get("mass", 0.0)} for v in via],
-            hide_index=True, width="stretch",
+            hide_index=True,
+            width="stretch",
         )
     else:
         st.caption("Reached via the document node rather than a named entity.")

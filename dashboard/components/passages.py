@@ -43,10 +43,15 @@ def cited_passages(answer: str | None) -> set[int]:
 def answer_html(answer: str | None) -> str:
     """The answer, HTML-escaped, with each "Passage N" mention styled as a tag."""
     escaped = html.escape(answer or "")
-    tag = ("<span style='background:rgba(42,120,214,0.14);color:inherit;"
-           "border-radius:4px;padding:0 4px;font-weight:600;white-space:nowrap'>{}</span>")
-    return re.sub(r"\b[Pp]assages?\s+\d+(?:\s*(?:,|and|&|-|–)\s*\d+)*",
-                  lambda m: tag.format(m.group(0)), escaped)
+    tag = (
+        "<span style='background:rgba(42,120,214,0.14);color:inherit;"
+        "border-radius:4px;padding:0 4px;font-weight:600;white-space:nowrap'>{}</span>"
+    )
+    return re.sub(
+        r"\b[Pp]assages?\s+\d+(?:\s*(?:,|and|&|-|–)\s*\d+)*",
+        lambda m: tag.format(m.group(0)),
+        escaped,
+    )
 
 
 def _doc_and_part(chunk_id: str) -> tuple[str, int | None]:
@@ -65,8 +70,10 @@ def source_line(chunk_id: str, meta: dict) -> tuple[str, str]:
     part_txt = f", part {part}" if part and part > 1 else ""
     if doc.isdigit() and (meta.get("dataset") in (None, "", "bioasq")):
         url = f"https://pubmed.ncbi.nlm.nih.gov/{doc}/"
-        return (f"PubMed {doc}{part_txt}",
-                f"**Source:** PubMed abstract [{doc}]({url}){part_txt} · BioASQ benchmark corpus")
+        return (
+            f"PubMed {doc}{part_txt}",
+            f"**Source:** PubMed abstract [{doc}]({url}){part_txt} · BioASQ benchmark corpus",
+        )
     if doc.startswith("doc-"):  # your documents, from an older record without metadata
         page = re.search(r"-p(\d+)$", doc)
         where = f"page {page.group(1)}" if page else doc
@@ -91,11 +98,12 @@ def render_passages(
     """
     cited = cited_passages(answer)
     st.subheader(f"Retrieved Passages ({len(passages)})")
-    is_rrf = any((p.get("score_kind") or ("cosine" if strategy == "dense" else "rrf")) == "rrf"
-                 for p in passages)
+    is_rrf = any(
+        (p.get("score_kind") or ("cosine" if strategy == "dense" else "rrf")) == "rrf"
+        for p in passages
+    )
     notes = [
-        "Numbered as the model saw them, so **Passage 3** in the answer means "
-        "passage 3 below."
+        "Numbered as the model saw them, so **Passage 3** in the answer means passage 3 below."
     ]
     if cited:
         notes.append(":material/format_quote: marks the passages the answer cites.")
@@ -114,22 +122,33 @@ def render_passages(
         short, line = source_line(p.get("chunk_id", ""), meta)
         kind = p.get("score_kind") or ("cosine" if strategy == "dense" else "rrf")
         score = float(p.get("score") or 0.0)
-        score_txt = (f"similarity {score:.2f}" if kind == "cosine"
-                     else f"rank {i} of {len(passages)}" if kind == "rrf" else "")
+        score_txt = (
+            f"similarity {score:.2f}"
+            if kind == "cosine"
+            else f"rank {i} of {len(passages)}"
+            if kind == "rrf"
+            else ""
+        )
         cited_here = i in cited
-        label = (f"**Passage {i}**  ·  {short}"
-                 + (f"  ·  {score_txt}" if score_txt else "")
-                 + ("  ·  cited in the answer" if cited_here else ""))
+        label = (
+            f"**Passage {i}**  ·  {short}"
+            + (f"  ·  {score_txt}" if score_txt else "")
+            + ("  ·  cited in the answer" if cited_here else "")
+        )
         with st.expander(label, icon=":material/format_quote:" if cited_here else None):
             st.markdown(line)
             if kind == "cosine":
-                st.markdown(similarity_meter_html(score, label="Cosine similarity to the query"),
-                            unsafe_allow_html=True)
+                st.markdown(
+                    similarity_meter_html(score, label="Cosine similarity to the query"),
+                    unsafe_allow_html=True,
+                )
             elif kind == "rrf":
                 st.caption(f"Rank-fusion score {score:.4f} (orders the passages; not a similarity)")
             if graph_details and p.get("graph"):
                 graph_details(p)
             st.markdown(p.get("text", ""))
             if excerpts:
-                st.caption("Stored excerpt: the telemetry record keeps the first 500 "
-                           "characters of each passage.")
+                st.caption(
+                    "Stored excerpt: the telemetry record keeps the first 500 "
+                    "characters of each passage."
+                )

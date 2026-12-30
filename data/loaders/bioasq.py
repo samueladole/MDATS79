@@ -168,7 +168,9 @@ def load_phase_a_queries(sample_size: int = PHASE_A_COUNT, seed: int | None = No
     result = single[:n_single] + multi[:n_multi]
     random.Random(seed).shuffle(result)
 
-    logger.info(f"BioASQ Phase A queries loaded: {n_single} single-relevant, {n_multi} multi-relevant.")
+    logger.info(
+        f"BioASQ Phase A queries loaded: {n_single} single-relevant, {n_multi} multi-relevant."
+    )
     return result
 
 
@@ -278,7 +280,9 @@ def _build_role_pools(seed: int) -> dict[str, list[dict]]:
         }
 
         if word_count <= FACTOID_MAX_WORDS:
-            factoid_pool.append({**record_base, "query_type": "factoid", "dataset": "bioasq_factoid"})
+            factoid_pool.append(
+                {**record_base, "query_type": "factoid", "dataset": "bioasq_factoid"}
+            )
         elif answer_lower.startswith("yes") or answer_lower.startswith("no"):
             yesno_pool.append({**record_base, "query_type": "yesno", "dataset": "bioasq_summary"})
         else:
@@ -292,7 +296,8 @@ def _build_role_pools(seed: int) -> dict[str, list[dict]]:
     # Summary claims its share of the long-answer pool first …
     n_summary_long = min(SUMMARY_LONG_COUNT, len(long_answer_pool))
     summary_long_pool = [
-        {**r, "query_type": "summary", "dataset": "bioasq_summary"} for r in long_answer_pool[:n_summary_long]
+        {**r, "query_type": "summary", "dataset": "bioasq_summary"}
+        for r in long_answer_pool[:n_summary_long]
     ]
     # … and Phase A draws only from what's left, so the two roles can
     # never both sample the same question.
@@ -348,9 +353,7 @@ BREAST_PATTERN = re.compile(
     r"breast|mammary|brca|her2|tamoxifen|trastuzumab|ductal carcinoma", re.IGNORECASE
 )
 #: Breastfeeding and breast-milk questions, which ``BREAST_PATTERN`` also matches.
-LACTATION_PATTERN = re.compile(
-    r"breast[- ]?(?:feed|fed|milk)|nursing mother|lactat", re.IGNORECASE
-)
+LACTATION_PATTERN = re.compile(r"breast[- ]?(?:feed|fed|milk)|nursing mother|lactat", re.IGNORECASE)
 
 
 def analysis_subgroup(query: str, subgroup: str) -> str:
@@ -363,6 +366,7 @@ def analysis_subgroup(query: str, subgroup: str) -> str:
     if subgroup == "breast" and LACTATION_PATTERN.search(query):
         return "breastfeeding"
     return subgroup
+
 
 ONCOLOGY_QUOTAS = {
     "factoid": 10,

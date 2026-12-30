@@ -110,8 +110,11 @@ def _file_stamp(path: Path) -> tuple[int, int]:
 def _load_graph_index(gp: Path, ncp: Path, embedder) -> _GraphIndex:
     # Keyed on the embedder's model too: label vectors from one model are
     # meaningless against query vectors from another.
-    key = (str(gp.resolve()), str(ncp.resolve()),
-           getattr(embedder, "model_name", type(embedder).__qualname__))
+    key = (
+        str(gp.resolve()),
+        str(ncp.resolve()),
+        getattr(embedder, "model_name", type(embedder).__qualname__),
+    )
     stamp = (_file_stamp(gp), _file_stamp(ncp))
     cached = _GRAPH_CACHE.get(key)
     if cached is not None and cached[0] == stamp:
@@ -263,8 +266,10 @@ class GraphRetriever(BaseRetriever):
             for i in order[: self.max_seeds * 2]:
                 if sims[i] >= self.seed_cos_threshold:
                     hits[self._label_nodes[i]] = {
-                        "node": self._label_nodes[i], "label": self._labels[i],
-                        "matcher": "embed", "score": round(float(sims[i]), 4),
+                        "node": self._label_nodes[i],
+                        "label": self._labels[i],
+                        "matcher": "embed",
+                        "score": round(float(sims[i]), 4),
                     }
         # Near-exact token matching: catches gene symbols and acronyms where a
         # general-purpose sentence embedding is weakest.
@@ -273,10 +278,15 @@ class GraphRetriever(BaseRetriever):
                 continue
             for j, lab_norm in enumerate(self._label_norms):
                 if tok == lab_norm:
-                    hits.setdefault(self._label_nodes[j], {
-                        "node": self._label_nodes[j], "label": self._labels[j],
-                        "matcher": "exact", "score": 1.0,
-                    })
+                    hits.setdefault(
+                        self._label_nodes[j],
+                        {
+                            "node": self._label_nodes[j],
+                            "label": self._labels[j],
+                            "matcher": "exact",
+                            "score": 1.0,
+                        },
+                    )
         return sorted(hits.values(), key=lambda h: -h["score"])[: self.max_seeds]
 
     # ── Stage 2: traversal ────────────────────────────────────────────────────
@@ -339,7 +349,7 @@ class GraphRetriever(BaseRetriever):
         for node, mass in ppr.items():
             nid = str(node)
             if nid.startswith(DOC_PREFIX):
-                chunk_ids = [nid[len(DOC_PREFIX):]]
+                chunk_ids = [nid[len(DOC_PREFIX) :]]
             else:
                 chunk_ids = self._node_chunks.get(nid, [])
             label = self._graph.nodes.get(node, {}).get("name", nid)
@@ -352,9 +362,7 @@ class GraphRetriever(BaseRetriever):
                 # they are excluded from the human-readable "reached via" trail.
                 if not is_doc and len(contributors[cid]) < 5:
                     contributors[cid].append({"node": label, "mass": round(mass, 5)})
-        normalised = {
-            cid: s / math.sqrt(counts[cid]) for cid, s in scores.items() if counts[cid]
-        }
+        normalised = {cid: s / math.sqrt(counts[cid]) for cid, s in scores.items() if counts[cid]}
         ranked = sorted(normalised.items(), key=lambda kv: -kv[1])[: self.graph_candidates]
         return ranked, contributors, contributor_ids
 
@@ -385,7 +393,7 @@ class GraphRetriever(BaseRetriever):
     def _display_name(self, nid: str) -> str:
         nid = str(nid)
         if nid.startswith(DOC_PREFIX):
-            return nid[len(DOC_PREFIX):]
+            return nid[len(DOC_PREFIX) :]
         data = self._digraph.nodes.get(nid, {}) if nid in self._digraph else {}
         return str(data.get("name") or data.get("label") or nid)
 
@@ -454,25 +462,36 @@ class GraphRetriever(BaseRetriever):
                 edges[key]["on_path"] = edges[key]["on_path"] or on_path
                 return
             label, relation = self._relation(u, v)
-            edges[key] = {"source": u, "target": v, "label": label,
-                          "relation": relation, "on_path": on_path,
-                          # True when the walk ran against the stored relation
-                          # (e.g. reached a drug from the protein it inhibits),
-                          # so the view can phrase it "inhibited by".
-                          "reversed": self._digraph.has_edge(v, u)
-                                      and not self._digraph.has_edge(u, v)}
+            edges[key] = {
+                "source": u,
+                "target": v,
+                "label": label,
+                "relation": relation,
+                "on_path": on_path,
+                # True when the walk ran against the stored relation
+                # (e.g. reached a drug from the protein it inhibits),
+                # so the view can phrase it "inhibited by".
+                "reversed": self._digraph.has_edge(v, u) and not self._digraph.has_edge(u, v),
+            }
 
         # Layer 0: the query itself, linked to each seed by how it matched.
         nodes["__query__"] = {
-            "id": "__query__", "label": query, "kind": "query", "type": "Query",
-            "layer": 0, "ppr": 0.0, "on_path": True,
+            "id": "__query__",
+            "label": query,
+            "kind": "query",
+            "type": "Query",
+            "layer": 0,
+            "ppr": 0.0,
+            "on_path": True,
         }
         for sid in seed_ids:
             add_node(sid, 1)
             nodes[sid]["on_path"] = True
             s = seed_info[sid]
             edges[("__query__", sid)] = {
-                "source": "__query__", "target": sid, "label": "SEED",
+                "source": "__query__",
+                "target": sid,
+                "label": "SEED",
                 "relation": f"query matched '{s['label']}' ({s['matcher']}, {float(s['score']):.3f})",
                 "on_path": True,
                 "reversed": False,
@@ -507,35 +526,44 @@ class GraphRetriever(BaseRetriever):
                 add_edge(u, v, on_path=True)
 
             chunk_node = nodes[doc]
-            chunk_node.update({
-                "kind": "chunk",
-                "type": "Retrieved chunk",
-                "chunk_id": cid,
-                "result_rank": rank,
-                "graph_rank": g_meta.get("graph_rank"),
-                "graph_score": round(float(graph_scores.get(cid, 0.0)), 6),
-                "rrf_score": round(float(chunk.score), 6),
-                "from_graph_leg": bool(g_meta.get("from_graph_leg")),
-            })
+            chunk_node.update(
+                {
+                    "kind": "chunk",
+                    "type": "Retrieved chunk",
+                    "chunk_id": cid,
+                    "result_rank": rank,
+                    "graph_rank": g_meta.get("graph_rank"),
+                    "graph_score": round(float(graph_scores.get(cid, 0.0)), 6),
+                    "rrf_score": round(float(chunk.score), 6),
+                    "from_graph_leg": bool(g_meta.get("from_graph_leg")),
+                }
+            )
             contributor = path[-2] if len(path) > 1 else path[-1]
-            paths.append({
-                "chunk_id": cid,
-                "result_rank": rank,
-                "graph_rank": g_meta.get("graph_rank"),
-                "nodes": path,
-                "labels": [self._display_name(n) for n in path],
-                "hops": len(path) - 1,
-                "graph_score": round(float(graph_scores.get(cid, 0.0)), 6),
-                "contributor": self._display_name(contributor),
-                "contributor_ppr": round(float(ppr.get(contributor, 0.0)), 6),
-                "from_graph_leg": bool(g_meta.get("from_graph_leg")),
-            })
+            paths.append(
+                {
+                    "chunk_id": cid,
+                    "result_rank": rank,
+                    "graph_rank": g_meta.get("graph_rank"),
+                    "nodes": path,
+                    "labels": [self._display_name(n) for n in path],
+                    "hops": len(path) - 1,
+                    "graph_score": round(float(graph_scores.get(cid, 0.0)), 6),
+                    "contributor": self._display_name(contributor),
+                    "contributor_ppr": round(float(ppr.get(contributor, 0.0)), 6),
+                    "from_graph_leg": bool(g_meta.get("from_graph_leg")),
+                }
+            )
 
         # Context: the highest-probability entities that touch the drawn graph.
         on_graph = set(nodes)
         context = sorted(
-            (n for n in sub if n not in on_graph and not str(n).startswith(DOC_PREFIX)
-             and any(nb in on_graph for nb in sub.neighbors(n))),
+            (
+                n
+                for n in sub
+                if n not in on_graph
+                and not str(n).startswith(DOC_PREFIX)
+                and any(nb in on_graph for nb in sub.neighbors(n))
+            ),
             key=lambda n: -ppr.get(n, 0.0),
         )[: self.PATH_CONTEXT_NODES]
         for n in context:
@@ -607,8 +635,9 @@ class GraphRetriever(BaseRetriever):
             # per-dataset breakdown downstream.
             if graph_only_ids:
                 store.update(self._store.get_by_ids(graph_only_ids))
-            ranked_ids = [c for c in sorted(rrf, key=rrf.__getitem__, reverse=True)
-                          if c in store][:k]
+            ranked_ids = [c for c in sorted(rrf, key=rrf.__getitem__, reverse=True) if c in store][
+                :k
+            ]
             graph_rank_pos = {cid: i for i, (cid, _) in enumerate(graph_ranked)}
             results = []
             for cid in ranked_ids:
@@ -620,19 +649,31 @@ class GraphRetriever(BaseRetriever):
                         "via": contributors.get(cid, []),
                         "from_graph_leg": cid in graph_only_ids,
                     }
-                results.append(RetrievedChunk(
-                    chunk_id=cid, text=base.text, score=round(rrf[cid], 6),
-                    metadata=meta, score_kind="rrf",
-                ))
+                results.append(
+                    RetrievedChunk(
+                        chunk_id=cid,
+                        text=base.text,
+                        score=round(rrf[cid], 6),
+                        metadata=meta,
+                        score_kind="rrf",
+                    )
+                )
 
-        retrieval_ms = sum(t.elapsed_ms for t in
-                           (embed_t, dense_t, seed_t, trav_t, score_t, fuse_t))
+        retrieval_ms = sum(
+            t.elapsed_ms for t in (embed_t, dense_t, seed_t, trav_t, score_t, fuse_t)
+        )
 
         # Built after the retrieval timers have stopped, and timed on its own,
         # so the visualisation never inflates reported retrieval latency.
         with Timer("graph_path") as path_t:
             path_graph = self._build_path_graph(
-                query, seeds, ppr, sub, results, graph_ranked, contributor_ids,
+                query,
+                seeds,
+                ppr,
+                sub,
+                results,
+                graph_ranked,
+                contributor_ids,
             )
         telemetry = {
             "strategy": "graph",

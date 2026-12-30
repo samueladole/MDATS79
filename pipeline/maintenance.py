@@ -97,6 +97,8 @@ def clear_graph(*, delete_extractions: bool = False) -> ResetReport:
         report.remove(p["extractions"])
     elif p["extractions"].exists():
         n = sum(1 for _ in p["extractions"].glob("*.json"))
-        report.kept.append(f"{p['extractions']}/ ({n:,} saved extractions; "
-                           "graph/build_graph.py --publish-only restores the graph from them)")
+        report.kept.append(
+            f"{p['extractions']}/ ({n:,} saved extractions; "
+            "graph/build_graph.py --publish-only restores the graph from them)"
+        )
     return report

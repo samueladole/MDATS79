@@ -26,7 +26,9 @@ st.caption(
 # ── Load results CSV ──────────────────────────────────────────────────────────
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 RESULTS_DIR = PROJECT_ROOT / "experiments" / "results"
-csv_files = sorted(RESULTS_DIR.glob("benchmark_*.csv"), reverse=True) if RESULTS_DIR.exists() else []
+csv_files = (
+    sorted(RESULTS_DIR.glob("benchmark_*.csv"), reverse=True) if RESULTS_DIR.exists() else []
+)
 
 if not csv_files:
     st.info(
@@ -49,10 +51,14 @@ st.divider()
 # ── Condition identity ─────────────────────────────────────────────────────────
 # Fixed colour per condition (never re-cycled), so a given condition is the same
 # colour in every chart on this page regardless of which subset is loaded.
-df["condition"] = (df["llm_model"].astype(str) + " + " + df["retrieval_strategy"].astype(str)).str.title()
+df["condition"] = (
+    df["llm_model"].astype(str) + " + " + df["retrieval_strategy"].astype(str)
+).str.title()
 
 CONDITION_ORDER = ["Llama3 + Dense", "Llama3 + Hybrid", "Mistral + Dense", "Mistral + Hybrid"]
-CONDITION_COLORS = dict(zip(CONDITION_ORDER, ["#2a78d6", "#008300", "#e87ba4", "#eda100"]))
+CONDITION_COLORS = dict(
+    zip(CONDITION_ORDER, ["#2a78d6", "#008300", "#e87ba4", "#eda100"], strict=True)
+)
 conditions_present = [c for c in CONDITION_ORDER if c in df["condition"].unique()]
 
 RISK_ORDER = ["LOW", "MEDIUM", "HIGH", "UNKNOWN"]
@@ -78,7 +84,9 @@ QUALITY_METRICS = ["context_relevance", "answer_faithfulness", "answer_correctne
 
 # ── Summary statistics ────────────────────────────────────────────────────────
 st.subheader("Summary Statistics by Condition")
-st.caption("Mean, standard deviation, and median for each metric, grouped by experimental condition.")
+st.caption(
+    "Mean, standard deviation, and median for each metric, grouped by experimental condition."
+)
 
 agg = df.groupby("condition")[METRICS].agg(["mean", "std", "median"]).round(3)
 agg = agg.rename(columns={"e2e_s": "e2e_latency_s"}, level=0)
@@ -161,7 +169,9 @@ if "hallucination_risk" in df.columns:
     fig_risk.update_traces(texttemplate="%{text}", textposition="inside")
     fig_risk.update_layout(height=420, yaxis_range=[0, 100], **TRANSPARENT_LAYOUT)
     st.plotly_chart(fig_risk, width="stretch")
-    st.caption("Bar segments show query counts; bar height is each band's share of that condition's queries.")
+    st.caption(
+        "Bar segments show query counts; bar height is each band's share of that condition's queries."
+    )
 st.divider()
 
 # ── Effect sizes (Cohen's d) ──────────────────────────────────────────────────
@@ -177,7 +187,11 @@ COHENS_D_COMPARISONS = [
     ("mistral", "hybrid", "mistral", "dense", "Retrieval effect (Mistral)"),
 ]
 COMPARISON_COLORS = dict(
-    zip([c[4] for c in COHENS_D_COMPARISONS], ["#2a78d6", "#008300", "#e87ba4", "#eda100"])
+    zip(
+        [c[4] for c in COHENS_D_COMPARISONS],
+        ["#2a78d6", "#008300", "#e87ba4", "#eda100"],
+        strict=True,
+    )
 )
 EFFECT_METRICS = [*QUALITY_METRICS, "hallucination_risk"]
 
@@ -231,7 +245,9 @@ if effect_rows:
     with st.expander("Effect size detail table", icon=":material/straighten:"):
         st.dataframe(effect_df.round(4), width="stretch")
 else:
-    st.info("Effect-size comparisons need at least two conditions with ≥2 samples each in the loaded results.")
+    st.info(
+        "Effect-size comparisons need at least two conditions with ≥2 samples each in the loaded results."
+    )
 st.divider()
 
 # ── Latency & token cost breakdown ────────────────────────────────────────────
@@ -246,18 +262,33 @@ st.caption(
 col_a, col_b = st.columns(2)
 
 with col_a:
-    latency_means = df.groupby("condition")[["retrieval_s", "generation_s", "evaluation_s"]].mean().reset_index()
+    latency_means = (
+        df.groupby("condition")[["retrieval_s", "generation_s", "evaluation_s"]]
+        .mean()
+        .reset_index()
+    )
     latency_long = latency_means.melt(id_vars="condition", var_name="stage", value_name="s")
     latency_long["stage"] = latency_long["stage"].map(
-        {"retrieval_s": "Retrieval", "generation_s": "Generation", "evaluation_s": "RAGAS Evaluation"}
+        {
+            "retrieval_s": "Retrieval",
+            "generation_s": "Generation",
+            "evaluation_s": "RAGAS Evaluation",
+        }
     )
     fig_lat = px.bar(
         latency_long,
         x="condition",
         y="s",
         color="stage",
-        category_orders={"condition": conditions_present, "stage": ["Retrieval", "Generation", "RAGAS Evaluation"]},
-        color_discrete_map={"Retrieval": "#2a78d6", "Generation": "#eda100", "RAGAS Evaluation": "#e74c3c"},
+        category_orders={
+            "condition": conditions_present,
+            "stage": ["Retrieval", "Generation", "RAGAS Evaluation"],
+        },
+        color_discrete_map={
+            "Retrieval": "#2a78d6",
+            "Generation": "#eda100",
+            "RAGAS Evaluation": "#e74c3c",
+        },
         barmode="stack",
         labels={"condition": "Condition", "s": "Mean latency (s)", "stage": "Stage"},
         title="Mean Latency Breakdown by Condition",
@@ -267,7 +298,9 @@ with col_a:
     st.plotly_chart(fig_lat, width="stretch")
 
 with col_b:
-    token_means = df.groupby("condition")[["prompt_tokens", "completion_tokens"]].mean().reset_index()
+    token_means = (
+        df.groupby("condition")[["prompt_tokens", "completion_tokens"]].mean().reset_index()
+    )
     token_long = token_means.melt(id_vars="condition", var_name="token_type", value_name="tokens")
     token_long["token_type"] = token_long["token_type"].map(
         {"prompt_tokens": "Prompt", "completion_tokens": "Completion"}

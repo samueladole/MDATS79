@@ -65,10 +65,7 @@ def is_meaningful(text: str, min_chars: int = 50) -> bool:
 
     # Reject if >60 % of characters are non-alphabetic (e.g. tables, code blocks)
     alpha_count = sum(1 for c in text if c.isalpha())
-    if alpha_count / len(text) < 0.40:
-        return False
-
-    return True
+    return alpha_count / len(text) >= 0.40
 
 
 # ── Private helpers ───────────────────────────────────────────────────────────

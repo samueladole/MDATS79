@@ -137,8 +137,7 @@ class VectorStore:
         )
         count = self._collection.count()
         logger.info(
-            f"ChromaDB collection '{self.collection_name}' ready. "
-            f"Current count: {count:,} chunks."
+            f"ChromaDB collection '{self.collection_name}' ready. Current count: {count:,} chunks."
         )
         if count == 0:
             logger.warning(
@@ -242,6 +241,7 @@ class VectorStore:
             results["documents"][0],
             results["metadatas"][0],
             results["distances"][0],
+            strict=True,
         ):
             # ChromaDB cosine distance ∈ [0, 2]; convert to similarity ∈ [0, 1].
             similarity = max(0.0, 1.0 - distance / 2.0)
@@ -255,7 +255,7 @@ class VectorStore:
             )
 
         return chunks
-    
+
     # ── Inspection ─────────────────────────────────────────────────────────────
 
     @_reconnect_on_stale_collection
@@ -293,16 +293,17 @@ class VectorStore:
         """
         if not chunk_ids:
             return {}
-        result = self._collection.get(
-            ids=list(chunk_ids), include=["documents", "metadatas"]
-        )
+        result = self._collection.get(ids=list(chunk_ids), include=["documents", "metadatas"])
         return {
             cid: RetrievedChunk(
-                chunk_id=cid, text=text or "", score=0.0,
-                metadata=meta or {}, score_kind="none",
+                chunk_id=cid,
+                text=text or "",
+                score=0.0,
+                metadata=meta or {},
+                score_kind="none",
             )
             for cid, text, meta in zip(
-                result["ids"], result["documents"], result["metadatas"]
+                result["ids"], result["documents"], result["metadatas"], strict=True
             )
         }
 
@@ -329,8 +330,12 @@ class VectorStore:
             kwargs["where"] = where
         result = self._collection.get(**kwargs)
         return [
-            RetrievedChunk(chunk_id=cid, text=text, score=0.0, metadata=meta or {}, score_kind="none")
-            for cid, text, meta in zip(result["ids"], result["documents"], result["metadatas"])
+            RetrievedChunk(
+                chunk_id=cid, text=text, score=0.0, metadata=meta or {}, score_kind="none"
+            )
+            for cid, text, meta in zip(
+                result["ids"], result["documents"], result["metadatas"], strict=True
+            )
         ]
 
     @_reconnect_on_stale_collection
@@ -362,8 +367,9 @@ class VectorStore:
         out = []
         for col in self._client.list_collections():
             meta = col.metadata or {}
-            out.append({"name": col.name, "count": col.count(),
-                        "space": meta.get("hnsw:space", "l2")})
+            out.append(
+                {"name": col.name, "count": col.count(), "space": meta.get("hnsw:space", "l2")}
+            )
         return sorted(out, key=lambda c: c["name"])
 
     def collection_info(self) -> dict:

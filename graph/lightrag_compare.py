@@ -114,8 +114,11 @@ use_knowledge_base("bioasq")
 def _extracted_chunks() -> set[str]:
     """Chunks our graph holds, i.e. the ones docling-graph extracted."""
     graph = json.loads(KB.graph_path.read_text())
-    return {str(node["id"])[len("DOC::"):] for node in graph["nodes"]
-            if str(node["id"]).startswith("DOC::")}
+    return {
+        str(node["id"])[len("DOC::") :]
+        for node in graph["nodes"]
+        if str(node["id"]).startswith("DOC::")
+    }
 
 
 def _select_chunks(n: int | None) -> list[tuple[str, str]]:
@@ -130,8 +133,9 @@ def _select_chunks(n: int | None) -> list[tuple[str, str]]:
         source = select_sample()
     else:
         with KB.bm25_path.open() as fh:
-            source = [(r["id"], r["text"]) for r in
-                      (json.loads(line) for line in fh if line.strip())]
+            source = [
+                (r["id"], r["text"]) for r in (json.loads(line) for line in fh if line.strip())
+            ]
     picked = [(cid, text) for cid, text in source if cid in ok]
     return picked[:n] if n else picked
 
@@ -163,8 +167,10 @@ def read_questions(path: Path) -> list[dict]:
         item = {"question": question.strip(), "expected": None}
         if expected.strip():
             m = _EXPECTED.match(expected.strip())
-            item["expected"] = {"file": m["file"].strip(),
-                                "page": int(m["page"]) if m["page"] else None}
+            item["expected"] = {
+                "file": m["file"].strip(),
+                "page": int(m["page"]) if m["page"] else None,
+            }
         out.append(item)
     if not out:
         sys.exit(f"no questions in {path}")
@@ -176,8 +182,10 @@ def _chunk_sources(chunk_ids: list[str]) -> dict[str, tuple[str, int | None]]:
     from pipeline.vectorstore import get_vector_store
 
     found = get_vector_store(KB.collection).get_by_ids(chunk_ids)
-    return {cid: (str(c.metadata.get("source") or ""), c.metadata.get("page"))
-            for cid, c in found.items()}
+    return {
+        cid: (str(c.metadata.get("source") or ""), c.metadata.get("page"))
+        for cid, c in found.items()
+    }
 
 
 def _is_hit(chunk_ids: list[str], expected: dict, sources: dict) -> bool:
@@ -215,13 +223,19 @@ def _make_rag(*, cache: bool):
         llm_model_name=EXTRACTOR_MODEL,
         llm_model_kwargs={
             "host": settings.ollama_base_url,
-            "options": {"num_ctx": 32768, "temperature": 0.0, "seed": 42,
-                        "num_predict": MAX_OUTPUT_TOKENS},
+            "options": {
+                "num_ctx": 32768,
+                "temperature": 0.0,
+                "seed": 42,
+                "num_predict": MAX_OUTPUT_TOKENS,
+            },
             "timeout": 600,
         },
         llm_model_max_async=CONCURRENCY,
         embedding_func=EmbeddingFunc(
-            embedding_dim=embedder.embedding_dim, max_token_size=512, func=embed,
+            embedding_dim=embedder.embedding_dim,
+            max_token_size=512,
+            func=embed,
             model_name=embedder.model_name,
         ),
         # One input file is already one of our chunks (<= 512 tokens), so a
@@ -237,10 +251,15 @@ def _make_rag(*, cache: bool):
 def _build_our_graph() -> None:
     """Bring our documents graph up to date (resumable: done chunks are skipped)."""
     if not KB.bm25_path.exists():
-        sys.exit("No documents are indexed. Upload a file on the Knowledge Base page "
-                 "(Save and index), or run: uv run python pipeline/ingestion.py --corpus documents")
-    print("Building RAGScope's graph over your documents first (docling-graph; chunks "
-          "already extracted are skipped) …", flush=True)
+        sys.exit(
+            "No documents are indexed. Upload a file on the Knowledge Base page "
+            "(Save and index), or run: uv run python pipeline/ingestion.py --corpus documents"
+        )
+    print(
+        "Building RAGScope's graph over your documents first (docling-graph; chunks "
+        "already extracted are skipped) …",
+        flush=True,
+    )
     done = subprocess.run([sys.executable, str(BUILDER), "--kb", KB.name], cwd=REPO_ROOT)
     if done.returncode != 0:
         sys.exit("RAGScope's graph build did not finish; see the message above.")
@@ -252,8 +271,10 @@ async def _build(n: int | None) -> dict:
     if KB.name != "bioasq":
         _build_our_graph()
     if not KB.has_graph:
-        sys.exit(f"No RAGScope graph for {KB.label}: build it with "
-                 f"uv run python graph/build_graph.py --kb {KB.name}")
+        sys.exit(
+            f"No RAGScope graph for {KB.label}: build it with "
+            f"uv run python graph/build_graph.py --kb {KB.name}"
+        )
     chunks = _select_chunks(n)
     if not chunks:
         sys.exit("RAGScope's graph holds no extracted chunks, so there is nothing to compare.")
@@ -307,18 +328,18 @@ def _restrict_our_graph(chunk_ids: list[str]) -> dict:
     g = nx.node_link_graph(data, edges="edges")
     node_chunks = json.loads(KB.node_chunks_path.read_text())
 
-    sub_chunks = {
-        nid: [c for c in cids if c in keep_chunks]
-        for nid, cids in node_chunks.items()
-    }
+    sub_chunks = {nid: [c for c in cids if c in keep_chunks] for nid, cids in node_chunks.items()}
     sub_chunks = {nid: cids for nid, cids in sub_chunks.items() if cids}
     keep = set(sub_chunks) | {f"DOC::{c}" for c in keep_chunks}
     sub = g.subgraph(n for n in g if n in keep).copy()
 
     OURS_GRAPH.write_text(json.dumps(nx.node_link_data(sub, edges="edges"), default=str))
     OURS_NODE_CHUNKS.write_text(json.dumps(sub_chunks))
-    return {"nodes": sub.number_of_nodes(), "edges": sub.number_of_edges(),
-            "entity_nodes": len(sub_chunks)}
+    return {
+        "nodes": sub.number_of_nodes(),
+        "edges": sub.number_of_edges(),
+        "entity_nodes": len(sub_chunks),
+    }
 
 
 def _our_retriever(top_k: int):
@@ -327,9 +348,13 @@ def _our_retriever(top_k: int):
 
     # Graph-only, so it is compared with LightRAG's graph modes alone. Chunk
     # text comes from this knowledge base's collection.
-    return GraphRetriever(graph_path=OURS_GRAPH, node_chunks_path=OURS_NODE_CHUNKS,
-                          top_k=top_k, fuse_dense=False,
-                          vector_store=get_vector_store(KB.collection))
+    return GraphRetriever(
+        graph_path=OURS_GRAPH,
+        node_chunks_path=OURS_NODE_CHUNKS,
+        top_k=top_k,
+        fuse_dense=False,
+        vector_store=get_vector_store(KB.collection),
+    )
 
 
 # ── Comparison ────────────────────────────────────────────────────────────────
@@ -375,11 +400,12 @@ async def _compare(questions_file: Path | None) -> dict:
     elif KB.name == "bioasq":
         questions = [{"question": q, "expected": None} for q in _benchmark_queries()]
     else:
-        sys.exit("Your documents have no benchmark questions: write some in a text file, "
-                 "one per line, and pass it with --questions FILE.")
+        sys.exit(
+            "Your documents have no benchmark questions: write some in a text file, "
+            "one per line, and pass it with --questions FILE."
+        )
     queries = [q["question"] for q in questions]
-    sources = (_chunk_sources(build["chunk_ids"])
-               if any(q["expected"] for q in questions) else {})
+    sources = _chunk_sources(build["chunk_ids"]) if any(q["expected"] for q in questions) else {}
 
     ours = _our_retriever(TOP_K)
     ours.retrieve(queries[0], top_k=TOP_K)  # warm-up, excluded
@@ -416,9 +442,11 @@ async def _compare(questions_file: Path | None) -> dict:
             hits_a.append(hits)
             kws.append(kw)
         per_mode_hits[mode] = hits_a
-        entry = {"with_llm_keywords": _summary(lat_a, hits_a),
-                 "overlap_with_ours": _overlap(hits_a, ours_hits),
-                 "hit_rate": _hit_rate(hits_a, questions, sources)}
+        entry = {
+            "with_llm_keywords": _summary(lat_a, hits_a),
+            "overlap_with_ours": _overlap(hits_a, ours_hits),
+            "hit_rate": _hit_rate(hits_a, questions, sources),
+        }
         if mode != "naive":  # naive mode makes no keyword call
             lat_b = []
             for q, kw in zip(queries, kws, strict=True):
@@ -438,12 +466,18 @@ async def _compare(questions_file: Path | None) -> dict:
         "questions_file": str(questions_file) if questions_file else None,
         "build": {k: v for k, v in build.items() if k != "chunk_ids"},
         "ours_subgraph": ours_size,
-        "ours": {**_summary(ours_lat, ours_hits),
-                 "hit_rate": _hit_rate(ours_hits, questions, sources)},
+        "ours": {
+            **_summary(ours_lat, ours_hits),
+            "hit_rate": _hit_rate(ours_hits, questions, sources),
+        },
         "lightrag": lightrag,
         "per_question": [
-            {"question": q["question"], "expected": q["expected"], "ours": ours_hits[i],
-             **{f"lightrag_{m}": per_mode_hits[m][i] for m in per_mode_hits}}
+            {
+                "question": q["question"],
+                "expected": q["expected"],
+                "ours": ours_hits[i],
+                **{f"lightrag_{m}": per_mode_hits[m][i] for m in per_mode_hits},
+            }
             for i, q in enumerate(questions)
         ],
         "ollama_base_url": settings.ollama_base_url,
@@ -486,8 +520,9 @@ async def _query(question: str, modes: list[str], top_k: int) -> None:
     await rag.initialize_storages()
     # Warm-up, untimed: loads the extractor model so the first mode is not
     # charged for it.
-    await rag.aquery_data(question, param=QueryParam(mode="local", top_k=40, chunk_top_k=top_k,
-                                                     enable_rerank=False))
+    await rag.aquery_data(
+        question, param=QueryParam(mode="local", top_k=40, chunk_top_k=top_k, enable_rerank=False)
+    )
     lightrag = {}
     for mode in modes:
         param = QueryParam(mode=mode, top_k=40, chunk_top_k=top_k, enable_rerank=False)
@@ -495,8 +530,11 @@ async def _query(question: str, modes: list[str], top_k: int) -> None:
         out = await rag.aquery_data(question, param=param)
         ms = (time.perf_counter() - t0) * 1000
         got = (out.get("data") or {}).get("chunks") or []
-        lightrag[mode] = (ms, (out.get("metadata") or {}).get("keywords"),
-                          [(c.get("file_path"), c.get("content")) for c in got][:top_k])
+        lightrag[mode] = (
+            ms,
+            (out.get("metadata") or {}).get("keywords"),
+            [(c.get("file_path"), c.get("content")) for c in got][:top_k],
+        )
     await rag.finalize_storages()
 
     found_by_lightrag = {cid for _, _, hits in lightrag.values() for cid, _ in hits}
@@ -506,12 +544,16 @@ async def _query(question: str, modes: list[str], top_k: int) -> None:
     show(ours_hits, found_by_lightrag)
     ours_ids = {cid for cid, _ in ours_hits}
     for mode, (ms, kw, hits) in lightrag.items():
-        print(f"\nLightRAG {mode}: {ms:,.1f} ms"
-              + ("" if mode == "naive" else f" (includes the LLM keyword call), keywords: {kw}"))
+        print(
+            f"\nLightRAG {mode}: {ms:,.1f} ms"
+            + ("" if mode == "naive" else f" (includes the LLM keyword call), keywords: {kw}")
+        )
         show(hits, ours_ids)
     n = build["chunks"]
-    print(f"\n[both] marks a chunk the other system also returned. Both systems search the "
-          f"same {n} chunk{'' if n == 1 else 's'} (listed in {BUILD_STATS}).")
+    print(
+        f"\n[both] marks a chunk the other system also returned. Both systems search the "
+        f"same {n} chunk{'' if n == 1 else 's'} (listed in {BUILD_STATS})."
+    )
 
 
 def _report() -> str:
@@ -555,12 +597,16 @@ def _report() -> str:
         if mode not in lr:
             continue
         a = lr[mode]["with_llm_keywords"]
-        shipped = " (vector search, no graph)" if mode == "naive" else ", as shipped (LLM keyword call)"
+        shipped = (
+            " (vector search, no graph)" if mode == "naive" else ", as shipped (LLM keyword call)"
+        )
         lines.append(f"| LightRAG `{mode}`{shipped} | {ms(a['median_ms'])} | {ms(a['p95_ms'])} |")
         if "keywords_supplied" in lr[mode]:
             k = lr[mode]["keywords_supplied"]
-            lines.append(f"| LightRAG `{mode}`, keywords supplied | {ms(k['median_ms'])} | "
-                         f"{ms(k['p95_ms'])} |")
+            lines.append(
+                f"| LightRAG `{mode}`, keywords supplied | {ms(k['median_ms'])} | "
+                f"{ms(k['p95_ms'])} |"
+            )
     lines += [
         "",
         "### What each returns",
@@ -574,47 +620,78 @@ def _report() -> str:
     for mode in ("naive", "local", "mix"):
         if mode in lr:
             ov = lr[mode].get("overlap_with_ours")
-            lines.append(f"| LightRAG `{mode}` | {lr[mode]['with_llm_keywords']['nonempty_pct']}% | "
-                         f"{'' if ov is None else ov} |"
-                         + (f" {hit(lr[mode].get('hit_rate'))} |" if hit_rates else ""))
+            lines.append(
+                f"| LightRAG `{mode}` | {lr[mode]['with_llm_keywords']['nonempty_pct']}% | "
+                f"{'' if ov is None else ov} |"
+                + (f" {hit(lr[mode].get('hit_rate'))} |" if hit_rates else "")
+            )
     if b["chunks"] < TOP_K:
-        lines += ["", f"Overlap counts the chunks two systems share out of {TOP_K}. With "
-                      f"{b['chunks']} chunk{'' if b['chunks'] == 1 else 's'} to search, it "
-                      f"cannot exceed {b['chunks'] / TOP_K:.1f}, even when both return the same."]
+        lines += [
+            "",
+            f"Overlap counts the chunks two systems share out of {TOP_K}. With "
+            f"{b['chunks']} chunk{'' if b['chunks'] == 1 else 's'} to search, it "
+            f"cannot exceed {b['chunks'] / TOP_K:.1f}, even when both return the same.",
+        ]
     if hit_rates:
-        lines += ["", "A hit is a question whose expected file (and page, where given) is "
-                      "among the system's top 5 chunks."]
+        lines += [
+            "",
+            "A hit is a question whose expected file (and page, where given) is "
+            "among the system's top 5 chunks.",
+        ]
     if res.get("per_question") and len(res["per_question"]) <= 30:
-        lines += ["", "### Per question (top-5 chunks returned)", "",
-                  "| Question | RAGScope | LightRAG `naive` | LightRAG `local` | LightRAG `mix` |",
-                  "|---|---:|---:|---:|---:|"]
+        lines += [
+            "",
+            "### Per question (top-5 chunks returned)",
+            "",
+            "| Question | RAGScope | LightRAG `naive` | LightRAG `local` | LightRAG `mix` |",
+            "|---|---:|---:|---:|---:|",
+        ]
         for row in res["per_question"]:
-            cells = [len(row["ours"])] + [len(row.get(f"lightrag_{m}", [])) for m in
-                                          ("naive", "local", "mix")]
+            cells = [len(row["ours"])] + [
+                len(row.get(f"lightrag_{m}", [])) for m in ("naive", "local", "mix")
+            ]
             lines.append(f"| {row['question']} | " + " | ".join(map(str, cells)) + " |")
     if KB.name == "bioasq":
-        lines += ["", "Non-empty rates describe behaviour, not quality: see "
-                      "graph/lightrag_results.md."]
+        lines += [
+            "",
+            "Non-empty rates describe behaviour, not quality: see graph/lightrag_results.md.",
+        ]
     return "\n".join(lines) + "\n"
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Compare LightRAG with RAGScope's graph retriever")
     kb = argparse.ArgumentParser(add_help=False)
-    kb.add_argument("--kb", choices=["bioasq", "documents"], default="bioasq",
-                    help="BioASQ benchmark (default) or your uploaded documents")
+    kb.add_argument(
+        "--kb",
+        choices=["bioasq", "documents"],
+        default="bioasq",
+        help="BioASQ benchmark (default) or your uploaded documents",
+    )
     sub = parser.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build", parents=[kb], help="build LightRAG over the chunks")
-    b.add_argument("--n", type=int, default=None,
-                   help=f"number of chunks (default: {BIOASQ_CHUNKS} for BioASQ, all your documents')")
+    b.add_argument(
+        "--n",
+        type=int,
+        default=None,
+        help=f"number of chunks (default: {BIOASQ_CHUNKS} for BioASQ, all your documents')",
+    )
     c = sub.add_parser("compare", parents=[kb], help="time and compare retrieval")
-    c.add_argument("--questions", type=Path, default=None,
-                   help="questions file, one per line, optionally 'question | file[, page N]'; "
-                        "required for your documents, replaces the benchmark for BioASQ")
+    c.add_argument(
+        "--questions",
+        type=Path,
+        default=None,
+        help="questions file, one per line, optionally 'question | file[, page N]'; "
+        "required for your documents, replaces the benchmark for BioASQ",
+    )
     q = sub.add_parser("query", parents=[kb], help="run one question through both systems")
     q.add_argument("question")
-    q.add_argument("--modes", nargs="+", default=["naive", "local", "mix"],
-                   choices=["naive", "local", "global", "hybrid", "mix"])
+    q.add_argument(
+        "--modes",
+        nargs="+",
+        default=["naive", "local", "mix"],
+        choices=["naive", "local", "global", "hybrid", "mix"],
+    )
     q.add_argument("--top-k", type=int, default=TOP_K)
     r = sub.add_parser("report", parents=[kb], help="print the saved results as Markdown tables")
     r.add_argument("--out", type=Path, default=None, help="also write the tables to this file")
@@ -633,8 +710,9 @@ def main() -> int:
 
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
     if args.cmd in ("query", "compare") and not BUILD_STATS.exists():
-        sys.exit(f"{BUILD_STATS} not found: run the build step first "
-                 f"(lightrag_compare.py build{flag})")
+        sys.exit(
+            f"{BUILD_STATS} not found: run the build step first (lightrag_compare.py build{flag})"
+        )
     if args.cmd == "query":
         asyncio.run(_query(args.question, args.modes, args.top_k))
     elif args.cmd == "build":

@@ -6,6 +6,7 @@ CPU evaluation speed test for RAGScope's RAGAS judge.
 
 Run from the RAGScope repository root, so the project's own code is used.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -35,16 +36,24 @@ def prepare() -> None:
                 seen.add(r["query"])
                 rows.append(r)
     picked = rows[:: len(rows) // N][:N]
-    retriever = DenseRetriever(vector_store=get_vector_store(),
-                               embedding_generator=get_embedding_generator(), top_k=5)
+    retriever = DenseRetriever(
+        vector_store=get_vector_store(), embedding_generator=get_embedding_generator(), top_k=5
+    )
     client = Llama3Client()
     out = []
     for r in picked:
         chunks, _ = retriever.retrieve(r["query"], top_k=5)
         contexts = [c.text for c in chunks]
         answer = client.generate(r["query"], contexts, max_tokens=512, temperature=0.0).text
-        out.append({"query_id": r["query_id"], "query": r["query"], "ground_truth": r["ground_truth"],
-                    "contexts": contexts, "answer": answer})
+        out.append(
+            {
+                "query_id": r["query_id"],
+                "query": r["query"],
+                "ground_truth": r["ground_truth"],
+                "contexts": contexts,
+                "answer": answer,
+            }
+        )
         print(f"prepared {r['query_id']}", flush=True)
     (HERE / "inputs.json").write_text(json.dumps(out, indent=1))
 
@@ -72,20 +81,41 @@ def evaluate(label: str, judge: str, cpu: bool) -> None:
 
     def one(item):
         extra = {"num_gpu": 0} if cpu else {}
-        llm = LangchainLLMWrapper(ChatOllama(model=judge, base_url=settings.ollama_base_url,
-                                             temperature=settings.ragas_judge_temperature,
-                                             num_predict=settings.ragas_max_tokens, **extra))
-        metrics = [ContextRelevance(llm=llm), Faithfulness(llm=llm),
-                   AnswerCorrectness(llm=llm, embeddings=embeddings)]
-        sample = SingleTurnSample(user_input=item["query"], response=item["answer"],
-                                  retrieved_contexts=item["contexts"], reference=item["ground_truth"])
-        df = ragas_evaluate(dataset=EvaluationDataset(samples=[sample]), metrics=metrics, llm=llm,
-                            embeddings=embeddings, raise_exceptions=False,
-                            run_config=RunConfig(timeout=600), show_progress=False).to_pandas()
+        llm = LangchainLLMWrapper(
+            ChatOllama(
+                model=judge,
+                base_url=settings.ollama_base_url,
+                temperature=settings.ragas_judge_temperature,
+                num_predict=settings.ragas_max_tokens,
+                **extra,
+            )
+        )
+        metrics = [
+            ContextRelevance(llm=llm),
+            Faithfulness(llm=llm),
+            AnswerCorrectness(llm=llm, embeddings=embeddings),
+        ]
+        sample = SingleTurnSample(
+            user_input=item["query"],
+            response=item["answer"],
+            retrieved_contexts=item["contexts"],
+            reference=item["ground_truth"],
+        )
+        df = ragas_evaluate(
+            dataset=EvaluationDataset(samples=[sample]),
+            metrics=metrics,
+            llm=llm,
+            embeddings=embeddings,
+            raise_exceptions=False,
+            run_config=RunConfig(timeout=600),
+            show_progress=False,
+        ).to_pandas()
         row = df.iloc[0].to_dict()
-        return {"context_relevance": row.get("nv_context_relevance"),
-                "answer_faithfulness": row.get("faithfulness"),
-                "answer_correctness": row.get("answer_correctness")}
+        return {
+            "context_relevance": row.get("nv_context_relevance"),
+            "answer_faithfulness": row.get("faithfulness"),
+            "answer_correctness": row.get("answer_correctness"),
+        }
 
     def clean(v):
         try:
@@ -102,8 +132,12 @@ def evaluate(label: str, judge: str, cpu: bool) -> None:
         t0 = time.perf_counter()
         r = one(item)
         s = time.perf_counter() - t0
-        rec = {"query_id": item["query_id"], "seconds": round(s, 1), "calls": calls["n"],
-               **{k: clean(r[k]) for k in KEYS}}
+        rec = {
+            "query_id": item["query_id"],
+            "seconds": round(s, 1),
+            "calls": calls["n"],
+            **{k: clean(r[k]) for k in KEYS},
+        }
         out.append(rec)
         print(f"{label} {item['query_id']}: {s:.1f} s, {calls['n']} calls, {rec}", flush=True)
     (HERE / f"eval_{label}.json").write_text(json.dumps(out, indent=1))

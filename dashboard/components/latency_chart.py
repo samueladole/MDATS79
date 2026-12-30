@@ -42,11 +42,20 @@ MIN_RETRIEVAL_SHARE = 0.04
 # Retrieval steps per strategy: (label, telemetry key).
 _STEPS = {
     "dense": [("Query embedding", "embed_query_ms"), ("Vector search", "vector_search_ms")],
-    "hybrid": [("Query embedding", "embed_query_ms"), ("Dense search", "dense_search_ms"),
-               ("BM25 search", "bm25_search_ms"), ("Rank fusion (RRF)", "rrf_fusion_ms")],
-    "graph": [("Query embedding", "embed_query_ms"), ("Dense search", "dense_search_ms"),
-              ("Entity seeding", "graph_seed_ms"), ("Graph traversal", "graph_traverse_ms"),
-              ("Chunk scoring", "graph_score_ms"), ("Rank fusion (RRF)", "rrf_fusion_ms")],
+    "hybrid": [
+        ("Query embedding", "embed_query_ms"),
+        ("Dense search", "dense_search_ms"),
+        ("BM25 search", "bm25_search_ms"),
+        ("Rank fusion (RRF)", "rrf_fusion_ms"),
+    ],
+    "graph": [
+        ("Query embedding", "embed_query_ms"),
+        ("Dense search", "dense_search_ms"),
+        ("Entity seeding", "graph_seed_ms"),
+        ("Graph traversal", "graph_traverse_ms"),
+        ("Chunk scoring", "graph_score_ms"),
+        ("Rank fusion (RRF)", "rrf_fusion_ms"),
+    ],
 }
 
 
@@ -77,8 +86,9 @@ def _floored(values: list[float], total: float) -> list[float]:
     return [max(v, floor) for v in values]
 
 
-def _stack(heights: list[float], gap: float = 0.06, top: float = 0.04,
-           bottom: float = 0.04) -> list[float]:
+def _stack(
+    heights: list[float], gap: float = 0.06, top: float = 0.04, bottom: float = 0.04
+) -> list[float]:
     """Centres (0 = top, 1 = bottom) for nodes stacked in one column."""
     usable = 1 - top - bottom - gap * (len(heights) - 1)
     total = sum(heights) or 1.0
@@ -101,8 +111,10 @@ def pipeline_flow_figure(
 ) -> go.Figure:
     """Build the pipeline flow Sankey for one query (see the module docstring)."""
     strategy = retrieval_telemetry.get("strategy", "dense")
-    steps = [(label, float(retrieval_telemetry.get(key, 0.0) or 0.0))
-             for label, key in _STEPS.get(strategy, _STEPS["dense"])]
+    steps = [
+        (label, float(retrieval_telemetry.get(key, 0.0) or 0.0))
+        for label, key in _STEPS.get(strategy, _STEPS["dense"])
+    ]
     retrieval_ms = sum(v for _, v in steps)
 
     phases = [("Retrieval", retrieval_ms), ("Generation", float(generation_ms or 0.0))]
@@ -122,7 +134,9 @@ def pipeline_flow_figure(
     phase_w[0] = max(phase_w[0], MIN_RETRIEVAL_SHARE * total)
     retr_w = phase_w[0]
     raw = [max(v, MIN_SHARE * retr_w * 4) for _, v in steps]
-    step_w = [retr_w * r / sum(raw) for r in raw] if sum(raw) else [retr_w / len(steps)] * len(steps)
+    step_w = (
+        [retr_w * r / sum(raw) for r in raw] if sum(raw) else [retr_w / len(steps)] * len(steps)
+    )
 
     text = "#e8e8e3" if dark else "#1f2328"
     muted = "rgba(232,232,227,0.62)" if dark else "rgba(31,35,40,0.6)"
@@ -131,8 +145,12 @@ def pipeline_flow_figure(
         detail = format_duration(ms) + ("" if share is None else f"  ·  {_fmt_pct(share)}")
         return f"<b>{name}</b><br><span style='color:{muted}'>{detail}</span>"
 
-    names = {"Retrieval": f"Retrieval ({strategy})", "Generation": "Generation (LLM)",
-             "Evaluation": "Evaluation (RAGAS)", "Other": "Other overhead"}
+    names = {
+        "Retrieval": f"Retrieval ({strategy})",
+        "Generation": "Generation (LLM)",
+        "Evaluation": "Evaluation (RAGAS)",
+        "Other": "Other overhead",
+    }
 
     labels = [label("End to end", total, None)]
     colors = [TOTAL_COLOR]
@@ -145,7 +163,9 @@ def pipeline_flow_figure(
         colors.append(PHASE_COLORS[name])
         xs.append(0.40)
         ys.append(y)
-        hovers.append(f"<b>{names[name]}</b><br>{format_duration(ms)}, {_fmt_pct(ms / total)} of the query")
+        hovers.append(
+            f"<b>{names[name]}</b><br>{format_duration(ms)}, {_fmt_pct(ms / total)} of the query"
+        )
 
     # Retrieval's steps are spread evenly down the right column rather than
     # stacked inside retrieval's sliver of height, which is what keeps their
@@ -159,8 +179,10 @@ def pipeline_flow_figure(
         xs.append(0.999)
         ys.append(y)
         share_r = ms / retrieval_ms if retrieval_ms else 0.0
-        hovers.append(f"<b>{name}</b><br>{format_duration(ms)}, {_fmt_pct(share_r)} of retrieval, "
-                      f"{_fmt_pct(ms / total)} of the query")
+        hovers.append(
+            f"<b>{name}</b><br>{format_duration(ms)}, {_fmt_pct(share_r)} of retrieval, "
+            f"{_fmt_pct(ms / total)} of the query"
+        )
 
     sources, targets, values, link_colors, link_hover = [], [], [], [], []
     for i, ((name, ms), w) in enumerate(zip(phases, phase_w, strict=True), start=1):
@@ -176,20 +198,35 @@ def pipeline_flow_figure(
         link_colors.append(_rgba(STEP_COLORS[min(j, len(STEP_COLORS) - 1)], 0.38))
         link_hover.append(f"{name}: {format_duration(ms)}")
 
-    fig = go.Figure(go.Sankey(
-        arrangement="fixed",
-        node=dict(
-            label=labels, color=colors, x=xs, y=ys,
-            pad=18, thickness=14, line=dict(width=0),
-            customdata=hovers, hovertemplate="%{customdata}<extra></extra>",
-        ),
-        link=dict(
-            source=sources, target=targets, value=values, color=link_colors,
-            customdata=link_hover, hovertemplate="%{customdata}<extra></extra>",
-        ),
-        textfont=dict(size=14, color=text,
-                      family="Inter, system-ui, -apple-system, 'Segoe UI', sans-serif"),
-    ))
+    fig = go.Figure(
+        go.Sankey(
+            arrangement="fixed",
+            node=dict(
+                label=labels,
+                color=colors,
+                x=xs,
+                y=ys,
+                pad=18,
+                thickness=14,
+                line=dict(width=0),
+                customdata=hovers,
+                hovertemplate="%{customdata}<extra></extra>",
+            ),
+            link=dict(
+                source=sources,
+                target=targets,
+                value=values,
+                color=link_colors,
+                customdata=link_hover,
+                hovertemplate="%{customdata}<extra></extra>",
+            ),
+            textfont=dict(
+                size=14,
+                color=text,
+                family="Inter, system-ui, -apple-system, 'Segoe UI', sans-serif",
+            ),
+        )
+    )
     fig.update_layout(
         height=460,
         margin=dict(l=8, r=8, t=8, b=8),
@@ -214,7 +251,11 @@ def pipeline_flow_sankey(
     showing a misleading near-zero band.
     """
     fig = pipeline_flow_figure(
-        retrieval_telemetry, generation_ms, evaluation_ms, e2e_ms, ran_evaluation,
+        retrieval_telemetry,
+        generation_ms,
+        evaluation_ms,
+        e2e_ms,
+        ran_evaluation,
         dark=_is_dark_theme(),
     )
     st.plotly_chart(fig, width="stretch", config={"displaylogo": False})

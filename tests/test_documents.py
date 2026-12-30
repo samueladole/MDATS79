@@ -13,9 +13,9 @@ pytest.importorskip("pypdf")
 
 def _text_pdf(path, lines: list[str]) -> None:
     """Write a minimal one-page PDF with a real text layer."""
-    content = "BT /F1 12 Tf 72 720 Td " + " ".join(
-        f"({line}) Tj 0 -16 Td" for line in lines
-    ) + " ET"
+    content = (
+        "BT /F1 12 Tf 72 720 Td " + " ".join(f"({line}) Tj 0 -16 Td" for line in lines) + " ET"
+    )
     objects = [
         "<< /Type /Catalog /Pages 2 0 R >>",
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
@@ -32,7 +32,9 @@ def _text_pdf(path, lines: list[str]) -> None:
     xref = len(out)
     out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode()
     out += b"".join(f"{o:010d} 00000 n \n".encode() for o in offsets)
-    out += f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+    out += (
+        f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+    )
     path.write_bytes(out)
 
 
@@ -118,7 +120,9 @@ class TestDocumentsIngestion:
         from pipeline.knowledge_base import KnowledgeBase
 
         kb = KnowledgeBase(
-            name="documents", label="My documents", collection="test_documents",
+            name="documents",
+            label="My documents",
+            collection="test_documents",
             bm25_path=tmp_path / "bm25_documents.jsonl",
             manifest_path=tmp_path / "documents_manifest.json",
             graph_path=tmp_path / "graph" / "graph.json",
@@ -127,8 +131,9 @@ class TestDocumentsIngestion:
         requested = []
         store = _FakeStore()
         monkeypatch.setattr(ing, "get_knowledge_base", lambda name: kb)
-        monkeypatch.setattr(ing, "get_vector_store",
-                            lambda name=None: requested.append(name) or store)
+        monkeypatch.setattr(
+            ing, "get_vector_store", lambda name=None: requested.append(name) or store
+        )
         monkeypatch.setattr(ing, "get_embedding_generator", lambda: _FakeEmbedder())
 
         summary = ing.ingest_corpus("documents", source=folder)
@@ -155,16 +160,20 @@ class TestDocumentsIngestion:
         from pipeline.knowledge_base import KnowledgeBase
 
         kb = KnowledgeBase(
-            name="documents", label="My documents", collection="test_documents",
-            bm25_path=tmp_path / "bm25.jsonl", manifest_path=tmp_path / "m.json",
+            name="documents",
+            label="My documents",
+            collection="test_documents",
+            bm25_path=tmp_path / "bm25.jsonl",
+            manifest_path=tmp_path / "m.json",
             graph_path=tmp_path / "graph" / "graph.json",
             node_chunks_path=tmp_path / "graph" / "node_to_chunks.json",
         )
         assert not kb.has_graph
         monkeypatch.setattr(rag, "get_knowledge_base", lambda name: kb)
         with pytest.raises(ValueError, match="none has been built for 'My documents'"):
-            rag.RAGPipeline(retrieval_strategy="graph", knowledge_base="documents",
-                            run_evaluation=False)
+            rag.RAGPipeline(
+                retrieval_strategy="graph", knowledge_base="documents", run_evaluation=False
+            )
 
 
 def test_empty_folder_leaves_the_collection_alone(tmp_path, monkeypatch):
