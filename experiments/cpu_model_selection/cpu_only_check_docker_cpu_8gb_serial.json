@@ -1,0 +1,309 @@
+{
+ "startup_s": 3.3,
+ "records": [
+  {
+   "query_id": "4335",
+   "answer_s": 26.2,
+   "retrieval_ms": 490.9,
+   "generation_s": 25.7,
+   "evaluation_s": 70.7,
+   "total_s": 96.9,
+   "context_relevance": 1.0,
+   "answer_faithfulness": 1.0,
+   "answer_correctness": 0.8439,
+   "hallucination_risk": 0.0,
+   "answer": "According to Passage 3, the royal jelly (RJ) is a secretion of the hypopharyngeal and mandibular glands of nurse bees.",
+   "ollama_ps": {
+    "models": [
+     {
+      "name": "qwen2.5:1.5b",
+      "model": "qwen2.5:1.5b",
+      "size": 1364574862,
+      "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+      "details": {
+       "parent_model": "",
+       "format": "gguf",
+       "family": "qwen2",
+       "families": [
+        "qwen2"
+       ],
+       "parameter_size": "1.5B",
+       "quantization_level": "Q4_K_M"
+      },
+      "expires_at": "2026-12-12T17:08:22.659127217Z",
+      "size_vram": 0,
+      "context_length": 4096,
+      "runner": "llamacpp"
+     },
+     {
+      "name": "llama3.2:3b",
+      "model": "llama3.2:3b",
+      "size": 2891028888,
+      "digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72",
+      "details": {
+       "parent_model": "",
+       "format": "gguf",
+       "family": "llama",
+       "families": [
+        "llama"
+       ],
+       "parameter_size": "3.2B",
+       "quantization_level": "Q4_K_M"
+      },
+      "expires_at": "2026-12-12T17:07:44.748899589Z",
+      "size_vram": 0,
+      "context_length": 4096,
+      "runner": "llamacpp"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "4014",
+   "answer_s": 19.2,
+   "retrieval_ms": 756.7,
+   "generation_s": 18.4,
+   "evaluation_s": 72.5,
+   "total_s": 91.7,
+   "context_relevance": 0.5,
+   "answer_faithfulness": 1.0,
+   "answer_correctness": 0.8527,
+   "hallucination_risk": 0.2,
+   "answer": "According to the provided context, the mediators released from mast cells are:\n\n1. Preformed and pre-activated immunomodulatory compounds\n2. Granule-associated mediators\n3. Newly generated or secondary mediators\n4. Activities associated with the granular matrix\n\nSpecifically mentioned mediators include:\n\n1. Tryptase\n2. N-methyl histamine (N-MH)\n3. Leukotriene (LT)E4\n4. 11\u03b2-prostaglandin (PG) F2\u03b1 or 2,3-dinor-11\u03b2-PGF2\u03b1 (BPG)\n\nNote that the context does not provide a comprehensive list of all mediators released from mast cells, but rather highlights specific mediators mentioned in the context."
+  },
+  {
+   "query_id": "750",
+   "answer_s": 14.3,
+   "retrieval_ms": 254.7,
+   "generation_s": 14.1,
+   "evaluation_s": 46.2,
+   "total_s": 60.5,
+   "context_relevance": 1.0,
+   "answer_faithfulness": 0.0,
+   "answer_correctness": -0.0118,
+   "hallucination_risk": 0.6,
+   "answer": "Not found in provided context."
+  },
+  {
+   "query_id": "942",
+   "answer_s": 18.4,
+   "retrieval_ms": 300.6,
+   "generation_s": 18.1,
+   "evaluation_s": 80.0,
+   "total_s": 98.4,
+   "context_relevance": 1.0,
+   "answer_faithfulness": 1.0,
+   "answer_correctness": 0.9574,
+   "hallucination_risk": 0.0,
+   "answer": "According to the provided context, Nothobranchius furzeri can be used as a model system for:\n\n1. Studying the genetic control of life-history traits in natural populations.\n2. Investigating the effects of experimental manipulations on longevity and age-related pathologies.\n3. Comparative genomics of aging.\n4. Drug validation, particularly for life-long pharmacological treatments.\n5. Experimental evolution.\n6. Testing the effects of natural selection on the evolution of aging-related genes.\n7. Studying the effects of dietary restriction on mortality and age-related markers.\n8. Studying the effects of experimental manipulations on aging at a pace comparable with that of Drosophila."
+  },
+  {
+   "query_id": "2604",
+   "answer_s": 16.6,
+   "retrieval_ms": 458.9,
+   "generation_s": 16.1,
+   "evaluation_s": 63.6,
+   "total_s": 80.2,
+   "context_relevance": 1.0,
+   "answer_faithfulness": 0.6667,
+   "answer_correctness": 0.5754,
+   "hallucination_risk": 0.2,
+   "answer": "The link between lithium use during pregnancy and Ebstein anomaly is that lithium use during the first trimester may be associated with an increased risk of Ebstein's anomaly, especially in studies with a higher risk ratio, but more recent controlled epidemiologic studies have consistently shown a lower risk."
+  },
+  {
+   "query_id": "135",
+   "answer_s": 19.2,
+   "retrieval_ms": 242.2,
+   "generation_s": 19.0,
+   "evaluation_s": 181.8,
+   "total_s": 201.0,
+   "context_relevance": 1.0,
+   "answer_faithfulness": 1.0,
+   "answer_correctness": 0.9615,
+   "hallucination_risk": 0.0,
+   "answer": "According to the provided context, the symptoms of 4H leukodystrophy are:\n\n1. Hypomyelination\n2. Hypodontia (delayed dentition, hypodontia, oligodontia, and abnormally placed or shaped teeth)\n3. Hypogonadotropic hypogonadism (manifesting as delayed, arrested, or absent puberty)\n4. Neurologic dysfunction (predominantly motor dysfunction, including progressive cerebellar dysfunction, and to a lesser extent, extrapyramidal, pyramidal, and cognitive dysfunctions)\n5. Ocular abnormality in the form of myopia (typically progressing over several years and becoming severe)"
+  },
+  {
+   "query_id": "979",
+   "answer_s": 23.7,
+   "retrieval_ms": 323.3,
+   "generation_s": 23.4,
+   "evaluation_s": 70.5,
+   "total_s": 94.2,
+   "context_relevance": 0.5,
+   "answer_faithfulness": 0.0,
+   "answer_correctness": 0.7446,
+   "hallucination_risk": 0.8,
+   "answer": "Not found in provided context."
+  },
+  {
+   "query_id": "551",
+   "answer_s": 23.4,
+   "retrieval_ms": 847.4,
+   "generation_s": 22.6,
+   "evaluation_s": 72.3,
+   "total_s": 95.8,
+   "context_relevance": 0.5,
+   "answer_faithfulness": 0.0,
+   "answer_correctness": 0.0135,
+   "hallucination_risk": 0.8,
+   "answer": "Not found in provided context."
+  },
+  {
+   "query_id": "3624",
+   "answer_s": 11.3,
+   "retrieval_ms": 278.2,
+   "generation_s": 11.0,
+   "evaluation_s": 40.8,
+   "total_s": 52.1,
+   "context_relevance": 0.5,
+   "answer_faithfulness": 0.0,
+   "answer_correctness": 0.0105,
+   "hallucination_risk": 0.8,
+   "answer": "Not found in provided context."
+  },
+  {
+   "query_id": "1322",
+   "answer_s": 10.3,
+   "retrieval_ms": 298.8,
+   "generation_s": 10.0,
+   "evaluation_s": 35.8,
+   "total_s": 46.1,
+   "context_relevance": 1.0,
+   "answer_faithfulness": 1.0,
+   "answer_correctness": 0.8904,
+   "hallucination_risk": 0.0,
+   "answer": "The inheritance pattern of Hunter disease or mucopolysaccharidosis II is X-linked recessive."
+  },
+  {
+   "query_id": "2211",
+   "answer_s": 17.5,
+   "retrieval_ms": 366.6,
+   "generation_s": 17.2,
+   "evaluation_s": 50.7,
+   "total_s": 68.3,
+   "context_relevance": 0.5,
+   "answer_faithfulness": 0.0,
+   "answer_correctness": 0.0337,
+   "hallucination_risk": 0.8,
+   "answer": "Not found in provided context."
+  },
+  {
+   "query_id": "1673",
+   "answer_s": 17.0,
+   "retrieval_ms": 246.6,
+   "generation_s": 16.7,
+   "evaluation_s": 44.4,
+   "total_s": 61.4,
+   "context_relevance": null,
+   "answer_faithfulness": 1.0,
+   "answer_correctness": 0.9572,
+   "hallucination_risk": null,
+   "answer": "The microRNAs involved in exercise adaptation are:\n\n1. miR-181\n2. miR-1\n3. miR-107\n4. miR-23\n5. miR-133\n\nThese microRNAs were found to be differentially expressed in response to acute endurance exercise in skeletal muscle, with some showing increased expression and others decreased expression."
+  },
+  {
+   "query_id": "3886",
+   "answer_s": 19.0,
+   "retrieval_ms": 284.9,
+   "generation_s": 18.7,
+   "evaluation_s": 30.7,
+   "total_s": 49.7,
+   "context_relevance": 0.0,
+   "answer_faithfulness": 0.0,
+   "answer_correctness": 0.0222,
+   "hallucination_risk": 1.0,
+   "answer": "Not found in provided context."
+  },
+  {
+   "query_id": "3298",
+   "answer_s": 13.6,
+   "retrieval_ms": 253.8,
+   "generation_s": 13.4,
+   "evaluation_s": 42.5,
+   "total_s": 56.1,
+   "context_relevance": 0.5,
+   "answer_faithfulness": 0.0,
+   "answer_correctness": 0.0335,
+   "hallucination_risk": 0.8,
+   "answer": "Not found in provided context."
+  },
+  {
+   "query_id": "4575",
+   "answer_s": 12.4,
+   "retrieval_ms": 184.3,
+   "generation_s": 12.3,
+   "evaluation_s": 42.7,
+   "total_s": 55.2,
+   "context_relevance": 1.0,
+   "answer_faithfulness": 1.0,
+   "answer_correctness": 0.9956,
+   "hallucination_risk": 0.0,
+   "answer": "According to the provided context, chromones are a class of chemical compounds characterized by the presence of the structure 5:6 benz-1:4-pyrone in their chemical make-up."
+  },
+  {
+   "query_id": "4175",
+   "answer_s": 14.7,
+   "retrieval_ms": 199.9,
+   "generation_s": 14.5,
+   "evaluation_s": 51.9,
+   "total_s": 66.7,
+   "context_relevance": 1.0,
+   "answer_faithfulness": 1.0,
+   "answer_correctness": 0.7385,
+   "hallucination_risk": 0.0,
+   "answer": "According to Passage 1, a total of 6 recombinant antibody therapeutics were granted first marketing approvals in 2014: vedolizumab, siltuximab, ramucirumab, pembrolizumab, nivolumab, and blinatumomab."
+  },
+  {
+   "query_id": "3072",
+   "answer_s": 8.8,
+   "retrieval_ms": 182.3,
+   "generation_s": 8.6,
+   "evaluation_s": 31.4,
+   "total_s": 40.2,
+   "context_relevance": 1.0,
+   "answer_faithfulness": 0.0,
+   "answer_correctness": 0.0405,
+   "hallucination_risk": 0.6,
+   "answer": "Not found in provided context."
+  },
+  {
+   "query_id": "4",
+   "answer_s": 6.9,
+   "retrieval_ms": 437.8,
+   "generation_s": 6.4,
+   "evaluation_s": 29.1,
+   "total_s": 36.0,
+   "context_relevance": 0.5,
+   "answer_faithfulness": 0.0,
+   "answer_correctness": 0.7518,
+   "hallucination_risk": 0.8,
+   "answer": "Not found in provided context."
+  },
+  {
+   "query_id": "2000",
+   "answer_s": 15.8,
+   "retrieval_ms": 170.0,
+   "generation_s": 15.6,
+   "evaluation_s": 84.7,
+   "total_s": 100.6,
+   "context_relevance": null,
+   "answer_faithfulness": 1.0,
+   "answer_correctness": 0.2446,
+   "hallucination_risk": null,
+   "answer": "Here is the list of metalloenzyme inhibitors mentioned in the provided context:\n\n1. Established MMP inhibitors (MMPis)\n2. Novel MMP inhibitors developed in the laboratory\n3. 2,2'-dipyridylamine (DPA)\n4. Triazacyclononane (TACN)\n5. 8-hydroxyquinoline fragments\n6. Hydroxamate molecules\n7. Siderophores\n8. Catecholate siderophore (enterobactin)\n9. Salmon sperm protamine\n10. Ethylenediaminetetraacetic acid (EDTA)\n11. Foscarnet (phosphonoformate trisodium salt)"
+  },
+  {
+   "query_id": "716",
+   "answer_s": 15.7,
+   "retrieval_ms": 340.8,
+   "generation_s": 15.3,
+   "evaluation_s": 32.4,
+   "total_s": 48.1,
+   "context_relevance": 0.5,
+   "answer_faithfulness": 0.0,
+   "answer_correctness": -0.0018,
+   "hallucination_risk": 0.8,
+   "answer": "Not found in provided context."
+  }
+ ]
+}

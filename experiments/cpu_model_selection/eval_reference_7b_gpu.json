@@ -1,0 +1,162 @@
+[
+ {
+  "query_id": "4335",
+  "seconds": 13.3,
+  "calls": 7,
+  "context_relevance": 1.0,
+  "answer_faithfulness": 1.0,
+  "answer_correctness": 0.9042
+ },
+ {
+  "query_id": "4014",
+  "seconds": 62.8,
+  "calls": 7,
+  "context_relevance": 0.0,
+  "answer_faithfulness": 1.0,
+  "answer_correctness": 0.2461
+ },
+ {
+  "query_id": "750",
+  "seconds": 52.8,
+  "calls": 7,
+  "context_relevance": 1.0,
+  "answer_faithfulness": 1.0,
+  "answer_correctness": 0.4473
+ },
+ {
+  "query_id": "942",
+  "seconds": 56.8,
+  "calls": 7,
+  "context_relevance": 1.0,
+  "answer_faithfulness": 1.0,
+  "answer_correctness": 0.9555
+ },
+ {
+  "query_id": "2604",
+  "seconds": 71.5,
+  "calls": 7,
+  "context_relevance": 1.0,
+  "answer_faithfulness": 1.0,
+  "answer_correctness": 0.3694
+ },
+ {
+  "query_id": "135",
+  "seconds": 115.8,
+  "calls": 7,
+  "context_relevance": 1.0,
+  "answer_faithfulness": 0.8462,
+  "answer_correctness": 0.4696
+ },
+ {
+  "query_id": "979",
+  "seconds": 63.3,
+  "calls": 7,
+  "context_relevance": 1.0,
+  "answer_faithfulness": 1.0,
+  "answer_correctness": 0.2581
+ },
+ {
+  "query_id": "551",
+  "seconds": 49.0,
+  "calls": 7,
+  "context_relevance": 0.25,
+  "answer_faithfulness": 0.3333,
+  "answer_correctness": 0.1304
+ },
+ {
+  "query_id": "3624",
+  "seconds": 26.2,
+  "calls": 7,
+  "context_relevance": 0.0,
+  "answer_faithfulness": 0.5,
+  "answer_correctness": 0.1802
+ },
+ {
+  "query_id": "1322",
+  "seconds": 20.2,
+  "calls": 7,
+  "context_relevance": 1.0,
+  "answer_faithfulness": 1.0,
+  "answer_correctness": 0.8768
+ },
+ {
+  "query_id": "2211",
+  "seconds": 53.1,
+  "calls": 7,
+  "context_relevance": 0.5,
+  "answer_faithfulness": 1.0,
+  "answer_correctness": 0.1366
+ },
+ {
+  "query_id": "1673",
+  "seconds": 82.1,
+  "calls": 7,
+  "context_relevance": 1.0,
+  "answer_faithfulness": 1.0,
+  "answer_correctness": 0.4716
+ },
+ {
+  "query_id": "3886",
+  "seconds": 27.4,
+  "calls": 7,
+  "context_relevance": 0.0,
+  "answer_faithfulness": 1.0,
+  "answer_correctness": 0.1651
+ },
+ {
+  "query_id": "3298",
+  "seconds": 26.7,
+  "calls": 7,
+  "context_relevance": 0.0,
+  "answer_faithfulness": 0.0,
+  "answer_correctness": 0.1914
+ },
+ {
+  "query_id": "4575",
+  "seconds": 26.9,
+  "calls": 7,
+  "context_relevance": 1.0,
+  "answer_faithfulness": 1.0,
+  "answer_correctness": 0.7451
+ },
+ {
+  "query_id": "4175",
+  "seconds": 57.7,
+  "calls": 7,
+  "context_relevance": 1.0,
+  "answer_faithfulness": 1.0,
+  "answer_correctness": 0.4282
+ },
+ {
+  "query_id": "3072",
+  "seconds": 35.7,
+  "calls": 7,
+  "context_relevance": 0.75,
+  "answer_faithfulness": 0.0,
+  "answer_correctness": 0.3844
+ },
+ {
+  "query_id": "4",
+  "seconds": 39.7,
+  "calls": 7,
+  "context_relevance": 0.25,
+  "answer_faithfulness": 0.25,
+  "answer_correctness": 0.1457
+ },
+ {
+  "query_id": "2000",
+  "seconds": 117.6,
+  "calls": 12,
+  "context_relevance": null,
+  "answer_faithfulness": 1.0,
+  "answer_correctness": 0.125
+ },
+ {
+  "query_id": "716",
+  "seconds": 51.2,
+  "calls": 7,
+  "context_relevance": 0.25,
+  "answer_faithfulness": 0.6,
+  "answer_correctness": 0.2894
+ }
+]

@@ -105,7 +105,13 @@ def build_record(
                 "chunk_id": c.chunk_id,
                 "text": c.text[:500],  # truncated for log compactness
                 "score": round(c.score, 4),
+                "score_kind": c.score_kind,
                 "dataset": c.metadata.get("dataset", ""),
+                # present only for graph retrieval: which seed entities reached
+                # this chunk, and via which nodes
+                **({"graph": c.metadata["graph"]} if "graph" in c.metadata else {}),
+                # present only for your own documents: the file and page
+                **{k: c.metadata[k] for k in ("source", "page") if c.metadata.get(k)},
             }
             for c in retrieved_chunks
         ],
@@ -114,6 +120,35 @@ def build_record(
         "dense_search_ms": round(retrieval_telemetry.get("dense_search_ms", 0.0), 2),
         "bm25_search_ms": round(retrieval_telemetry.get("bm25_search_ms", 0.0), 2),
         "rrf_fusion_ms": round(retrieval_telemetry.get("rrf_fusion_ms", 0.0), 2),
+        # Graph retrieval stages. Timing keys are whitelisted here rather than
+        # passed through generically, so a key absent from this list is
+        # silently dropped from every persisted record.
+        "graph_seed_ms": round(retrieval_telemetry.get("graph_seed_ms", 0.0), 2),
+        "graph_traverse_ms": round(retrieval_telemetry.get("graph_traverse_ms", 0.0), 2),
+        "graph_score_ms": round(retrieval_telemetry.get("graph_score_ms", 0.0), 2),
+        # Graph diagnostics. graph_chunks_from_graph_leg is the one that says
+        # whether the graph did anything at all: if it is 0, the strategy
+        # degenerated to dense retrieval with extra steps.
+        "graph_seeds_found": retrieval_telemetry.get("graph_seeds_found", 0),
+        "graph_seed_labels": retrieval_telemetry.get("graph_seed_labels", []),
+        "graph_subgraph_nodes": retrieval_telemetry.get("graph_subgraph_nodes", 0),
+        "graph_subgraph_edges": retrieval_telemetry.get("graph_subgraph_edges", 0),
+        # The path graph behind the interactive retrieval view. Persisted so a
+        # past graph query can be redrawn in Query Explorer, not just live.
+        # Bounded in size: seeds, one shortest path per result chunk, and a
+        # handful of context entities — typically a few kilobytes.
+        "graph_path": retrieval_telemetry.get("graph_path"),
+        "graph_path_ms": round(retrieval_telemetry.get("graph_path_ms", 0.0), 2),
+        "graph_empty_seed": retrieval_telemetry.get("graph_empty_seed", False),
+        "graph_candidate_chunks": retrieval_telemetry.get("graph_candidate_chunks", 0),
+        # Fusion configuration, needed to interpret any graph record: the same
+        # query yields different results under fuse_dense true vs false.
+        "fuse_dense": retrieval_telemetry.get("fuse_dense"),
+        "dense_weight": retrieval_telemetry.get("dense_weight"),
+        "graph_weight": retrieval_telemetry.get("graph_weight"),
+        "graph_chunks_from_graph_leg": retrieval_telemetry.get(
+            "graph_chunks_from_graph_leg", 0),
+        "score_kind": retrieval_telemetry.get("score_kind", ""),
         "retrieval_ms": round(retrieval_telemetry.get("retrieval_ms", 0.0), 2),
         # ── Generation ────────────────────────────────────────────────────────
         "answer": answer,

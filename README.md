@@ -1,766 +1,215 @@
-<div align="center">
+# RAGScope
 
-# 🔭 RAGScope
-### Real-Time Observability & Evaluation Platform for Retrieval-Augmented Generation Systems
+**A real-time observability and evaluation platform for retrieval-augmented generation (RAG) systems**
 
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
 [![uv](https://img.shields.io/badge/uv-package_manager-DE5FE9?style=flat-square&logo=astral&logoColor=white)](https://docs.astral.sh/uv)
 [![Docker](https://img.shields.io/badge/Docker-compose-2496ED?style=flat-square&logo=docker&logoColor=white)](https://docker.com)
-[![Streamlit](https://img.shields.io/badge/Streamlit-1.32%2B-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)](https://streamlit.io)
-[![ChromaDB](https://img.shields.io/badge/ChromaDB-0.4%2B-orange?style=flat-square)](https://trychroma.com)
-[![Ollama](https://img.shields.io/badge/Ollama-Local_Inference-black?style=flat-square)](https://ollama.com)
-[![RAGAS](https://img.shields.io/badge/RAGAS-Evaluation_Framework-6c63ff?style=flat-square)](https://docs.ragas.io)
 [![Licence: MIT](https://img.shields.io/badge/Licence-MIT-green?style=flat-square)](LICENSE)
-[![MSc Dissertation](https://img.shields.io/badge/MSc-Data_Science-522D80?style=flat-square)](https://www.leedsbeckett.ac.uk)
 
----
+Samuel Adole · MSc Data Science, School of Built Environment, Engineering and Computing, Leeds Beckett University · 2026
 
-*MSc Data Science Dissertation Project — School of Built Environment, Engineering and Computing*
-*Leeds Beckett University · March 2026 – September 2026*
-
-</div>
-
----
-
-## Table of Contents
+## Contents
 
 - [Overview](#overview)
-- [Research Context](#research-context)
-- [System Architecture](#system-architecture)
-- [Features](#features)
-- [Datasets](#datasets)
-- [Tech Stack](#tech-stack)
-- [Project Structure](#project-structure)
-- [Getting Started](#getting-started)
-  - [Prerequisites](#prerequisites)
-  - [Option A - Docker (Recommended)](#option-a--docker-recommended)
-  - [Option B - Local with uv](#option-b--local-with-uv)
-  - [Configuration](#configuration)
-- [Usage](#usage)
-  - [Running the RAG Pipeline](#running-the-rag-pipeline)
-  - [Launching the Dashboard](#launching-the-dashboard)
-  - [Running the Benchmark Evaluation](#running-the-benchmark-evaluation)
-- [Docker Reference](#docker-reference)
-- [Evaluation Metrics](#evaluation-metrics)
-- [Experimental Design](#experimental-design)
+- [Architecture](#architecture)
+- [Requirements](#requirements)
+- [Quick start](#quick-start)
+- [Reproducing the published results](#reproducing-the-published-results)
+- [Using RAGScope](#using-ragscope)
+- [Data and evaluation](#data-and-evaluation)
 - [Results](#results)
 - [Limitations](#limitations)
-- [Research Outputs](#research-outputs)
+- [Tests](#tests)
+- [Documentation](#documentation)
 - [Citation](#citation)
 - [Licence](#licence)
-- [Acknowledgements](#acknowledgements)
-
----
 
 ## Overview
 
-**RAGScope** is an open-source, research-grade observability and evaluation platform for Retrieval-Augmented Generation (RAG) systems. It provides real-time telemetry collection, multi-dimensional quality evaluation using the RAGAS framework, and an interactive diagnostic dashboard — all in a single, framework-agnostic Python toolkit.
+RAGScope instruments every stage of a RAG pipeline and scores every answer as it is produced. For each query it records stage-level latency (embedding, retrieval, generation and evaluation) and token counts, computes three RAGAS metrics (context relevance, answer faithfulness and answer correctness), and combines them into a hallucination risk score. A Streamlit dashboard shows the results live and for any past query. Everything runs locally through [Ollama](https://ollama.com), with no API keys, and a CPU-only profile runs on an ordinary laptop.
 
-RAG systems are powerful but opaque. When a response is wrong, it is rarely obvious *where* the pipeline failed: was it a poor query embedding, a retrieval miss, an irrelevant chunk surfaced to the top, or the language model hallucinating despite a good context? RAGScope instruments every stage of the pipeline to answer exactly that question, in real time.
+The platform is the research artefact of an MSc dissertation that follows the Design Science Research Methodology (Peffers et al., 2007). It addresses three research questions:
 
-This research is structured around three questions:
+- **RQ1, metric calibration:** to what extent does a real-time composite hallucination risk score predict actual answer correctness?
+- **RQ2, fault localisation:** how effectively can real-time observability metrics isolate the root cause of a RAG failure to the retrieval or the generation stage?
+- **RQ3, configuration trade-offs:** how do dense and hybrid retrieval, paired with two open-weight LLMs (Llama 3 8B and Mistral 7B), balance output quality against efficiency?
 
-- **RQ1 — Metric Calibration:** How reliable is a real-time composite risk score in estimating actual answer correctness within RAG systems?
-- **RQ2 — Fault Localisation:** How effectively can real-time metrics isolate the cause of a RAG failure to either the retrieval or generation stage?
-- **RQ3 — Configuration Trade-offs:** How do dense and hybrid retrieval strategies, when paired with Llama 3 (8B) and Mistral (7B), trade off between output quality (faithfulness and hallucination risk) and system efficiency (latency and token use)?
+## Architecture
 
----
+![RAGScope system architecture](docs/ragscope_architecture_simplified.png)
 
-## Research Context
+The pipeline has six stages: data ingestion, query execution (dense, hybrid or graph retrieval, then generation), telemetry, evaluation, the dashboard and the experiment runners. [docs/architecture.md](docs/architecture.md) describes every module and lists the technology stack and the full repository layout.
 
-This platform was developed as the primary artefact for an MSc Data Science dissertation at Leeds Beckett University. The research follows the **Design Science Research Methodology** (Peffers et al., 2007), in which the construction and rigorous empirical evaluation of a novel software artefact constitutes a legitimate and substantive contribution to knowledge.
+| Folder | Contents |
+|---|---|
+| `pipeline/` | Ingestion, retrieval (dense, hybrid, graph), generation and the end-to-end query pipeline |
+| `evaluation/` | RAGAS scoring, the hallucination risk score and the benchmark runner |
+| `telemetry/` | Stage timers, token counting and the JSON telemetry store |
+| `dashboard/` | The Streamlit dashboard |
+| `experiments/` | The 2 × 2 experiment runner, the statistical analysis and the CPU model selection |
+| `graph/` | The offline knowledge-graph builder and the LightRAG comparison |
+| `data/`, `config/`, `scripts/` | Dataset loaders, settings, and utilities such as the prebuilt-index download |
+| `tests/`, `docs/` | Unit tests and the extended documentation |
 
-### The Problem
+## Requirements
 
-Despite the maturity of evaluation frameworks like RAGAS (Es et al., 2023), a critical gap remains:
+| Requirement | Notes |
+|---|---|
+| [uv](https://docs.astral.sh/uv) ≥ 0.4 | Installs Python 3.12 and all dependencies from `uv.lock` |
+| [Ollama](https://ollama.com) | Serves the models; always runs on the host |
+| Memory | 8 GB for the CPU profile; 16 GB for the research configuration |
+| Disk | 6 GB for the CPU profile; 25 GB for the research configuration |
+| GPU | Not required. The research configuration's 7–8B models are practical only with a GPU or Apple silicon |
+| [Docker](https://docs.docker.com/get-docker/) | Optional; see [docs/installation.md](docs/installation.md) |
 
-| Tool | Offline Batch Eval | Real-Time Telemetry | Open Source | Framework-Agnostic | Research-Grade Metrics |
-|---|:---:|:---:|:---:|:---:|:---:|
-| **RAGAS** | ✅ | ❌ | ✅ | ✅ | ✅ |
-| **LangSmith** | ✅ | ✅ | ❌ | ❌ | Partial |
-| **TruLens** | ✅ | Partial | ✅ | Partial | Partial |
-| **Arize Phoenix** | ✅ | ✅ | ✅ | Partial | ❌ |
-| **RAGScope** *(this work)* | ✅ | ✅ | ✅ | ✅ | ✅ |
+## Quick start
 
-RAGScope fills the integration gap: it combines the evaluative richness of RAGAS with production-style real-time telemetry and interactive visualisation, without locking the user into a specific orchestration framework or commercial platform.
-
----
-
-## System Architecture
-
-The platform is organised into six stages, each mapped to a specific research question or SMART objective — see `docs/images/ragscope_system_architecture.svg` for the full diagram (and `docs/architecture.md` for the detailed prose description of every module).
-
-```
- 1. Data          2. RAG Query Pipeline        3. Evaluation
- ────────    ▶    ─────────────────────   ▶    ─────────────
- BioASQ corpus    Dense/Hybrid retrieval        RAGAS Runner (judge: qwen2.5:7b)
- → preprocess     → LLM generation              → Hallucination Risk score
- → index          (Llama 3 8B / Mistral 7B)     (RQ1)
- (RQ3)            (RQ3)
-
-                                                        │
-                                                        ▼
-
- 6. Experiments   ◀────────────────────────────  4. Telemetry
- ────────────                                    ─────────────
- 4 conditions ×                                  Per-stage latency + tokens
- 200 queries → CSV                               → flat JSON record (RQ2)
- → Cohen's d, Pearson r                                │
- (RQ3 / Objective 6)                                   ▼
-
-                                                  5. Dashboard
-                                                  ─────────────
-                                                  Live Monitor · Comparison ·
-                                                  Query Explorer · Benchmark
-                                                  Results · Knowledge Base
-                                                  (Objective 5)
-```
-
----
-
-## Features
-
-### 🔬 Real-Time Evaluation
-- Per-query RAGAS metric computation (context relevance, answer faithfulness, answer correctness)
-- Composite hallucination risk scoring derived from faithfulness and relevance signals
-- Evaluation runs alongside query execution — no separate batch job required
-
-### 📡 Telemetry Collection
-- End-to-end latency profiling with stage-level decomposition (retrieval time vs. generation time)
-- Token usage logging (prompt tokens, completion tokens, total)
-- Per-query cost estimation based on configurable per-token rate tables
-- Structured JSON telemetry store for reproducibility and offline analysis
-
-### 🔁 Comparative Experimentation
-- Pluggable retrieval strategies: **dense retrieval** (ChromaDB vector search) and **hybrid retrieval** (BM25 + dense via Reciprocal Rank Fusion)
-- Pluggable LLM backends: **Llama 3 (8B)** and **Mistral 7B** via Ollama (runs fully locally — no API key required)
-- 2 × 2 factorial experiment runner with automated result logging
-
-### 📊 Interactive Dashboard
-- Live metric time series for active query sessions, with results persisted across page interaction
-- Comparative performance heatmaps across retrieval × LLM conditions
-- Retrieved document chunk viewer with colour-graded per-chunk similarity scores
-- Sankey diagram of the full pipeline process flow — every instrumented stage (embedding, retrieval sub-stages, generation, RAGAS evaluation) sized by actual wall-clock duration for a single query
-- Read-only ChromaDB knowledge-base browser with corpus composition breakdown, a 3D PCA projection of sampled embeddings, and a semantic search preview
-- Export of session data to CSV for downstream analysis
-
-### 🗂️ Benchmark Pipeline
-- Pre-built BioASQ loaders covering three evaluation roles (Phase A retrieval, factoid, summary)
-- Stratified query sampling utilities
-- Ground-truth answer alignment for RAGAS answer correctness computation
-
----
-
-## Datasets
-
-A single benchmark dataset, **BioASQ**, is used for evaluation — accessed via `rag-datasets/rag-mini-bioasq`, a freely downloadable HuggingFace mirror derived from the official BioASQ Task 11b training release (CC BY 2.5). The official release requires registration at bioasq.org and includes a ~23M-abstract PubMed corpus; this mirror provides a bounded, dissertation-scale derivative (40,221 passages, 4,719 QA pairs) instead. See [`docs/datasets.md`](docs/datasets.md) for the full methodology, including how the three evaluation roles are reconstructed from BioASQ's answer shapes (this mirror carries no native question-type label).
-
-### BioASQ
-- **Source:** [huggingface.co/datasets/rag-datasets/rag-mini-bioasq](https://huggingface.co/datasets/rag-datasets/rag-mini-bioasq)
-- **Licence:** CC BY 2.5
-- **Usage in this project:** 27,972 PubMed-abstract passages (cleaned from a raw 40,221) indexed as the retrieval corpus; 200 queries split across three roles:
-  - **Phase A** (60 queries, 30 single-relevant + 30 multi-relevant) — passage retrieval over the PubMed corpus
-  - **Factoid** (40 queries, short exact answers) — precise entity/phrase-level question answering
-  - **Summary** (100 queries, 50 yes/no + 50 long-form) — multi-passage synthesis
-- **Why:** A single, domain-realistic corpus — biomedical questions authored by domain experts against PubMed abstracts — spanning three complementary evaluation conditions (retrieval / factual QA / synthesis), matching BioASQ's own Phase A / Phase B task structure
-
-| Role | Query Type | Corpus Source | Queries Used |
-|---|---|---|:---:|
-| Phase A | Passage retrieval | PubMed abstracts | 60 |
-| Factoid | Short exact-answer QA | PubMed abstracts | 40 |
-| Summary | Multi-passage synthesis | PubMed abstracts | 100 |
-| **Total** | | | **200** |
-
----
-
-## Tech Stack
-
-| Layer | Technology | Purpose |
-|---|---|---|
-| Language | Python 3.12 | Core pipeline and evaluation |
-| Package Manager | [uv](https://docs.astral.sh/uv) | Dependency management, venv, lockfile (`uv.lock`) |
-| Containerisation | [Docker](https://docker.com) + [Compose](https://docs.docker.com/compose/) | Reproducible, isolated service orchestration |
-| LLM Inference | [Ollama](https://ollama.com) | Local Llama 3 & Mistral 7B serving — runs on the **host** machine, not as a Compose service (containers reach it via `host.docker.internal`) |
-| Embeddings | `sentence-transformers` (`all-MiniLM-L6-v2`) | Dense vector generation |
-| Vector DB | [ChromaDB](https://trychroma.com) | Embedding storage & similarity search (runs as a Compose service) |
-| Sparse Retrieval | `rank_bm25` | BM25 scoring for hybrid retrieval |
-| Hybrid Fusion | Custom RRF implementation | Reciprocal Rank Fusion |
-| Evaluation | [RAGAS](https://docs.ragas.io) | Context relevance, faithfulness, correctness (judge: Qwen2.5 7B) |
-| Telemetry | Custom JSON logger | Query-level instrumentation store |
-| Dashboard | [Streamlit](https://streamlit.io) | Interactive real-time visualisation |
-| Data Processing | `pandas`, `numpy` | Benchmark loading and analysis |
-| Visualisation | `plotly` | Dashboard charts, heatmaps, and Sankey process-flow diagrams |
-| Statistics | `statsmodels` | OLS trendlines on dashboard scatter plots |
-
----
-
-## Project Structure
-
-```
-ragscope/
-│
-├── README.md
-├── pyproject.toml                 # Project metadata & dependencies (uv)
-├── uv.lock                        # Pinned lockfile — commit this for reproducibility
-├── .env.example                   # Environment variable template
-├── .dockerignore
-├── .gitignore
-├── LICENSE
-│
-├── docker-compose.yml             # Orchestrates production services: app, chromadb (Ollama runs on the host, not a Compose service)
-├── docker-compose.override.yml    # Local dev overrides (hot-reload, volume mounts) + dev-only jupyter service
-│
-├── docker/                        # Per-service Dockerfiles
-│   ├── app/
-│   │   └── Dockerfile             # RAGScope app image (Python 3.12, uv-installed deps); also reused by the dev jupyter service
-│   └── scripts/
-│       ├── entrypoint.sh          # Container startup: waits for host Ollama + ChromaDB to be reachable
-│
-├── data/                          # Dataset loading and preprocessing
-│   ├── loaders/
-│   │   └── bioasq.py              # BioASQ corpus + 3-role query loader
-│   ├── preprocessing/
-│   │   ├── chunker.py             # Text chunking strategies
-│   │   └── cleaner.py             # Text normalisation utilities
-│   └── raw/                       # Downloaded datasets (git-ignored)
-│
-├── pipeline/                      # Core RAG pipeline
-│   ├── ingestion.py               # Document ingestion orchestrator
-│   ├── embeddings.py              # Embedding generation wrapper
-│   ├── vectorstore.py             # ChromaDB interface
-│   ├── retrieval/
-│   │   ├── dense.py               # Dense retrieval (vector similarity)
-│   │   └── hybrid.py              # Hybrid retrieval (BM25 + RRF)
-│   ├── generation/
-│   │   ├── llm_client.py          # Ollama API wrapper
-│   │   ├── llama3.py              # Llama 3 (8B) configuration
-│   │   └── mistral.py             # Mistral 7B configuration
-│   └── rag.py                     # End-to-end query pipeline orchestrator
-│
-├── telemetry/                     # Instrumentation layer
-│   ├── logger.py                  # Structured JSON telemetry logger
-│   ├── timer.py                   # Stage-level latency profiling
-│   ├── token_counter.py           # Token usage and cost estimation
-│   └── store/                     # Telemetry output (git-ignored)
-│
-├── evaluation/                    # Evaluation framework
-│   ├── ragas_runner.py            # RAGAS metric computation wrapper
-│   ├── metrics.py                 # Metric aggregation and scoring
-│   ├── hallucination_score.py     # Composite hallucination risk scorer
-│   └── benchmark.py              # 200-query benchmark runner
-│
-├── dashboard/                     # Streamlit observability dashboard
-│   ├── app.py                     # Main Streamlit application entry point
-│   ├── pages/
-│   │   ├── 01_live_monitor.py     # Real-time query stream view + pipeline flow Sankey
-│   │   ├── 02_comparison.py       # Cross-condition comparative analysis
-│   │   ├── 03_query_explorer.py   # Per-query drill-down view + pipeline flow Sankey
-│   │   ├── 04_benchmark_results.py # Benchmark experiment results
-│   │   └── 05_knowledge_base.py   # Read-only ChromaDB browser + 3D embedding view + semantic search preview
-│   └── components/
-│       ├── theme.py               # Shared icons (Material Symbols / inline SVG) + CSS theme
-│       ├── metric_cards.py        # Metric display components
-│       ├── latency_chart.py       # Latency visualisation
-│       ├── heatmap.py             # RAGAS score heatmaps
-│       └── vector_space.py        # Pure-numpy PCA + 3D embedding scatter
-│
-├── experiments/                   # Experimental scripts
-│   ├── run_2x2_factorial.py       # Full 2×2 factorial experiment runner
-│   ├── analyse_results.py         # Statistical analysis (Cohen's d, etc.)
-│   └── results/                   # Experiment output CSVs (git-ignored)
-│
-├── notebooks/                     # Exploratory analysis notebooks
-│   ├── 01_dataset_exploration.ipynb
-│   ├── 02_retrieval_strategy_comparison.ipynb
-│   └── 03_hallucination_analysis.ipynb
-│
-├── tests/                         # Unit and integration tests
-│   ├── test_pipeline.py
-│   ├── test_retrieval.py
-│   ├── test_evaluation.py
-│   └── test_telemetry.py
-│
-└── docs/                          # Extended documentation
-    ├── architecture.md                              # Full module-by-module architecture reference
-    ├── datasets.md                                   # Dataset selection, sampling, and provenance
-    ├── evaluation_metrics.md                         # RAGAS + hallucination risk metric definitions
-    ├── ragscope_system_architecture.svg               # System architecture diagram (6 stages)
-    ├── architecture_simplification_analysis.md        # Supervisor-feedback-driven simplification audit
-    ├── architecture_simplification_plan.md            # Diagram redesign proposal
-    └── architecture_simplification_changelog.md       # Record of what was actually changed
-```
-
----
-
-## Getting Started
-
-### Prerequisites
-
-| Requirement | Version | Install |
-|---|---|---|
-| [Docker](https://docs.docker.com/get-docker/) | ≥ 26.0 | Required for the recommended Docker path |
-| [Docker Compose](https://docs.docker.com/compose/) | ≥ 2.27 | Bundled with Docker Desktop |
-| [uv](https://docs.astral.sh/uv/getting-started/installation/) | ≥ 0.4 | Required for the local development path |
-| [Ollama](https://ollama.com) | Latest | **Required for both paths** — Ollama always runs on the host, never inside a container. Install it and pull the models before starting either path (see below). |
-| RAM | ≥ 16 GB | 32 GB recommended for running both models |
-| Disk | ≥ 25 GB free | Models (~14 GB for all three) + corpus + embeddings + images |
-
-> **macOS / Linux — install uv in one line:**
-> ```bash
-> curl -LsSf https://astral.sh/uv/install.sh | sh
-> ```
-> **Windows:**
-> ```powershell
-> powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-> ```
-
----
-
-### Option A — Docker (Recommended)
-
-Docker Compose orchestrates two services automatically: the RAGScope app and ChromaDB (vector store). No manual setup of Python or ChromaDB is required — but **Ollama is not containerised**: it always runs on the host machine (reached via `host.docker.internal`), so it must be installed and have its models pulled *before* starting the stack, for both this path and Option B.
-
-**1. Clone the repository**
+This path needs no GPU, no Docker and no database server. It uses small models, ChromaDB embedded in the app and a prebuilt index.
 
 ```bash
-git clone https://github.com/samueladole/ragscope.git
+# 1. Install uv (https://docs.astral.sh/uv) and Ollama (https://ollama.com)
+curl -LsSf https://astral.sh/uv/install.sh | sh
+
+# 2. Code and Python environment
+git clone https://github.com/samueladole/MDATS79.git ragscope
 cd ragscope
+uv sync
+
+# 3. Models (about 3 GB in total)
+ollama pull llama3.2:3b                    # answers questions
+ollama pull qwen2.5:1.5b                   # scores answers (RAGAS judge)
+
+# 4. Configuration and index
+cp .env.example .env                       # CPU-only defaults
+uv run python scripts/fetch_index.py       # prebuilt index (~260 MB), checked against its SHA-256
+
+# 5. Dashboard
+uv run streamlit run dashboard/app.py      # http://localhost:8501
 ```
 
-**2. Install Ollama and pull the required models (on the host)**
+Open **Live Monitor**, ask a biomedical question such as *Which protein does empagliflozin inhibit?*, and press **Run Query**.
+
+**What to expect on a CPU.** On 10 CPU cores with 8 GB of memory, an answer appears after about 16 s and its scores about 50 s later, so a fully scored query takes about a minute. With 8 GB, the models only just fit; 16 GB is comfortable. Switch off **Run RAGAS Evaluation** in the sidebar for quicker exploration. [docs/configuration.md](docs/configuration.md#performance-on-a-cpu) gives the measurements in full.
+
+**On a machine with a GPU.** RAGScope still starts with these CPU settings. Run `uv run python -m config.hardware` to see which settings would use the GPU; the dashboard home page shows the same advice.
+
+To run with Docker instead, or to build the index from the dataset rather than download it, see [docs/installation.md](docs/installation.md).
+
+## Reproducing the published results
+
+The published results use the research configuration: Llama 3 8B and Mistral 7B as generators, and Qwen2.5 7B as the RAGAS judge, held constant across conditions and kept separate from both generators. They were produced on an Apple M5 MacBook Pro (16 GB) with Ollama running the models on its integrated GPU.
 
 ```bash
-# Install from https://ollama.com, then:
-ollama serve &                # Start the Ollama daemon in the background, if not already running
+# 1. Research configuration and models (~14 GB)
+cp .env.research.example .env
+ollama pull llama3
+ollama pull mistral
+ollama pull qwen2.5:7b
 
-ollama pull llama3             # ~4.7 GB
-ollama pull mistral            # ~4.4 GB
-ollama pull qwen2.5:7b         # ~4.7 GB (RAGAS judge model)
-```
+# 2. The index (download it, or rebuild it from the dataset in ~3 minutes)
+uv run python scripts/fetch_index.py
+# uv run python pipeline/ingestion.py --corpus all --chunk-size 512 --chunk-overlap 64
 
-The container entrypoint polls this host Ollama instance on startup and fails fast with a diagnostic message if no model is available — it does **not** pull models itself.
-
-**3. Configure environment variables**
-
-```bash
-cp .env.example .env
-# Edit .env if you need to change defaults (see Configuration below)
-```
-
-**4. Build and start the services**
-
-```bash
-docker compose up --build
-```
-
-The dashboard will be available at **http://localhost:8501** once both services are healthy.
-
-```
-[+] Running 2/2
- ✔ chromadb     Started   → http://localhost:8000
- ✔ ragscope     Started   → http://localhost:8501
-```
-
-**5. Ingest the benchmark dataset**
-
-Run this once to download and embed the BioASQ passages into ChromaDB:
-
-```bash
-docker compose exec ragscope uv run python pipeline/ingestion.py \
-  --corpus all \
-  --chunk-size 512 \
-  --chunk-overlap 64
-```
-
-> This embeds ~50,000 passages using `all-MiniLM-L6-v2`. Expect 20–40 minutes on CPU. Progress is displayed in the terminal.
-
-**6. Stop all services**
-
-```bash
-docker compose down          # Stops containers, preserves volumes
-docker compose down -v       # Stops and removes all volumes (full reset)
-```
-
----
-
-### Option B — Local with uv
-
-Use this path for active development or when you need to run notebooks interactively.
-
-**1. Clone and enter the repository**
-
-```bash
-git clone https://github.com/samueladole/ragscope.git
-cd ragscope
-```
-
-**2. Install dependencies with uv**
-
-uv reads `pyproject.toml` and creates an isolated virtual environment automatically. There is no separate `venv` activation step required.
-
-```bash
-uv sync                      # Installs all dependencies from uv.lock
-```
-
-To add or update a dependency:
-
-```bash
-uv add <package>             # Add a new package (updates pyproject.toml + uv.lock)
-uv add --dev pytest          # Add a dev-only dependency
-uv lock --upgrade            # Upgrade all packages to latest compatible versions
-```
-
-**3. Install and start Ollama**
-
-Install Ollama from [ollama.com](https://ollama.com), then:
-
-```bash
-ollama serve &               # Start the Ollama daemon in the background
-
-ollama pull llama3           # ~4.7 GB
-ollama pull mistral          # ~4.4 GB
-ollama pull qwen2.5:7b       # ~4.7 GB (LLM Judge)
-```
-
-**4. Start ChromaDB**
-
-```bash
+# 3. ChromaDB server over that index (the research configuration uses CHROMA_MODE=http);
+#    leave it running and continue in a second terminal
 uv run chroma run --path ./data/chroma_store --port 8000
-```
 
-**5. Download and ingest datasets**
+# 4. The 2 × 2 benchmark: 200 queries × 4 conditions (about 13 hours; --resume continues after an interruption)
+uv run python experiments/run_2x2_factorial.py --dataset all --conditions all \
+  --output experiments/results/benchmark.csv
 
-```bash
-uv run python pipeline/ingestion.py --corpus all --chunk-size 512 --chunk-overlap 64
-```
-
-**6. Run tests to verify setup**
-
-```bash
-uv run pytest tests/ -v
-```
-
----
-
-### Configuration
-
-All configuration is controlled via a single `.env` file, which is loaded by both Docker Compose and the local uv runner.
-
-```bash
-cp .env.example .env
-```
-
-```env
-# ── LLM ────────────────────────────────────────────────────────────────────
-OLLAMA_BASE_URL=http://host.docker.internal:11434   # Docker: host.docker.internal | Local (no Docker): localhost
-DEFAULT_LLM=llama3                       # llama3 | mistral
-
-# ── Retrieval ───────────────────────────────────────────────────────────────
-RETRIEVAL_STRATEGY=hybrid             # dense | hybrid
-TOP_K=5                               # Number of retrieved passages per query
-
-# ── Embeddings ──────────────────────────────────────────────────────────────
-EMBEDDING_MODEL=all-MiniLM-L6-v2
-
-# ── ChromaDB ────────────────────────────────────────────────────────────────
-CHROMA_HOST=chromadb                  # Docker: service name; local: localhost
-CHROMA_PORT=8000
-CHROMA_COLLECTION=ragscope_corpus
-
-# ── RAGAS ───────────────────────────────────────────────────────────────────
-RAGAS_JUDGE_MODEL=qwen2.5:7b          # LLM used to compute RAGAS metrics
-
-# ── Cost Estimation ─────────────────────────────────────────────────────────
-COST_PER_1K_PROMPT_TOKENS=0.00        # 0.00 for local inference; set for cloud models
-COST_PER_1K_COMPLETION_TOKENS=0.00
-
-# ── Telemetry ───────────────────────────────────────────────────────────────
-TELEMETRY_STORE_DIR=./telemetry/store
-```
-
-> **Docker vs. local hostnames:** `CHROMA_HOST` differs by path — the real Compose service name (`chromadb`) inside Docker, `localhost` when running locally. `OLLAMA_BASE_URL` differs the other way: `host.docker.internal` inside Docker (Ollama is never a Compose service — it's always on the host), `localhost` when running locally, since there's no container boundary to cross.
-
----
-
-## Usage
-
-All commands below are shown in two variants: **Docker** (recommended) and **local uv**. They are functionally identical.
-
-### Running the RAG Pipeline
-
-Run a single query through the full pipeline (retrieval + generation + telemetry + evaluation):
-
-```bash
-# Docker
-docker compose exec ragscope uv run python pipeline/rag.py \
-  "What are the main causes of hallucination in large language models?" \
-  --llm llama3 \
-  --retrieval hybrid \
-  --top-k 5
-
-# Local
-uv run python pipeline/rag.py \
-  "What are the main causes of hallucination in large language models?" \
-  --llm llama3 \
-  --retrieval hybrid \
-  --top-k 5
-```
-
-> The query is a positional argument, not a `--query` flag — `pipeline/rag.py` is a Typer CLI with `query` declared as `typer.Argument`.
-
-**Sample output:**
-
-```
-────────────────────────────────────────────────────
- Query: What are the main causes of hallucination...
-────────────────────────────────────────────────────
- Retrieved Chunks (top 5, hybrid):
-   [1] similarity=0.87 | "Hallucinations in LLMs arise from..."
-   [2] similarity=0.83 | "Training data biases contribute to..."
-   ...
-
- Answer: Hallucination in large language models primarily stems from...
-
- ── Telemetry ──────────────────────────────────────
-  Retrieval latency:    0.34s
-  Generation latency:   3.21s
-  Evaluation latency:   4.87s
-  Total latency:        8.42s
-  Prompt tokens:        847
-  Completion tokens:    312
-  Estimated cost:       $0.000 (local inference)
-
- ── RAGAS Evaluation ───────────────────────────────
-  Context Relevance:    0.81
-  Answer Faithfulness:  0.74
-  Answer Correctness:   0.69
-  Hallucination Risk:   LOW  (0.26)
-────────────────────────────────────────────────────
- Telemetry logged → telemetry/store/a3f9c2e1-...-9b7d.json
-────────────────────────────────────────────────────
-```
-
-### Launching the Dashboard
-
-```bash
-# Docker — already running; visit:
-open http://localhost:8501
-
-# Local
-uv run streamlit run dashboard/app.py
-```
-
-The dashboard provides five views at `http://localhost:8501`:
-
-- **Live Monitor** — submit a query interactively and watch the full pipeline execute: generated answer, RAGAS scores, colour-graded chunk similarity, and a Sankey diagram of every instrumented stage's wall-clock duration
-- **Comparison** — side-by-side heatmaps of RAGAS scores across LLM × retrieval conditions
-- **Query Explorer** — click any logged query to inspect retrieved chunks, similarity scores, faithfulness breakdowns, latency decomposition, and the same per-query pipeline flow Sankey
-- **Benchmark Results** — full visualisation of the 200-query benchmark experiment results
-- **Knowledge Base** — read-only browser of the ChromaDB collection: corpus composition by dataset, a 3D PCA projection of sampled embeddings coloured by dataset, a paginated chunk browser, and a semantic search preview
-
-### Running the Benchmark Evaluation
-
-The full 2 × 2 factorial benchmark (200 queries × 4 conditions = 800 records):
-
-```bash
-# Docker
-docker compose exec ragscope uv run python experiments/run_2x2_factorial.py \
-  --dataset all \
-  --conditions all \
-  --output experiments/results/benchmark_20260801.csv
-
-# Local
-uv run python experiments/run_2x2_factorial.py \
-  --dataset all \
-  --conditions all \
-  --output experiments/results/benchmark_20260801.csv
-
-# Single condition only (either runner)
-uv run python experiments/run_2x2_factorial.py \
-  --dataset bioasq_summary \
-  --llm mistral \
-  --retrieval dense \
-  --output experiments/results/bioasq_summary_mistral_dense.csv
-```
-
-> ⚠️ **Expected runtime:** The full 800-query experiment takes on the order of half a day on consumer hardware (CPU inference) — RAGAS judge latency dominates per-query time. Run as a background/overnight job. A `--resume` flag resumes from a checkpoint if the run is interrupted.
-
-After the experiment completes, run the statistical analysis:
-
-```bash
-# Docker
-docker compose exec ragscope uv run python experiments/analyse_results.py \
-  --input experiments/results/benchmark_20260801.csv \
-  --output experiments/results/analysis_report.md
-
-# Local
-uv run python experiments/analyse_results.py \
-  --input experiments/results/benchmark_20260801.csv \
+# 5. Statistical analysis: descriptive statistics, Cohen's d, Pearson correlations
+uv run python experiments/analyse_results.py --input experiments/results/benchmark.csv \
   --output experiments/results/analysis_report.md
 ```
 
-This produces a Markdown report including descriptive statistics, Cohen's d effect sizes for all pairwise metric comparisons, and Pearson correlation coefficients between latency and RAGAS scores.
+Generation uses temperature 0 and seed 42, the judge uses temperature 0, and queries are sampled and ordered with seed 42. The embedding device does not matter: CPU and GPU query embeddings retrieve the same top-5 passages, in the same order, for all 200 queries. Two sources of variation remain: LLM judges can score the same input differently across runs, and approximate vector search reproduces the published top-5 passages for 199 or 200 of the 200 queries (see [Limitations](#limitations)). The results folder is git-ignored; the commands above regenerate it.
 
----
+## Using RAGScope
 
-## Docker Reference
+| Task | Guide |
+|---|---|
+| The four dashboard views: Live Monitor, Query Explorer, Benchmark Results, Knowledge Base | [docs/usage.md](docs/usage.md#the-dashboard) |
+| Asking questions about your own PDF, text or Markdown files | [docs/usage.md](docs/usage.md#asking-questions-about-your-own-documents) |
+| Changing the generator or judge models | [docs/configuration.md](docs/configuration.md#changing-models) |
+| Building the knowledge graph and using graph retrieval | [docs/knowledge_graph.md](docs/knowledge_graph.md) |
+| Comparing graph retrieval with LightRAG | [docs/lightrag_comparison.md](docs/lightrag_comparison.md) |
 
-### Service Overview
+## Data and evaluation
 
-The `docker-compose.yml` defines two services:
+**Dataset.** The benchmark uses BioASQ Task 11b through [`rag-datasets/rag-mini-bioasq`](https://huggingface.co/datasets/rag-datasets/rag-mini-bioasq) (CC BY 2.5): 40,221 PubMed passages, cleaned to 27,972, and 4,719 question–answer pairs. The 200 benchmark queries cover three roles, reconstructed from the answers' form because the mirror carries no question-type labels ([docs/datasets.md](docs/datasets.md)).
 
-| Service | Image | Port | Role |
-|---|---|:---:|---|
-| `ragscope` | `./docker/app/Dockerfile` | 8501 | Main application (pipeline + dashboard) |
-| `chromadb` | `chromadb/chroma:latest` | 8000 | Persistent vector store |
+| Role | Task | Queries |
+|---|---|:---:|
+| Phase A | Passage retrieval (30 with one relevant passage, 30 with several) | 60 |
+| Factoid | Short exact answers | 40 |
+| Summary | Multi-passage synthesis (50 yes/no, 50 free text) | 100 |
 
-The `docker-compose.override.yml` (dev mode) adds hot-reload volume mounts to `ragscope` and adds one new service:
+**Metrics.** Each query is scored with three RAGAS metrics (Es et al., 2024) and one composite ([docs/evaluation_metrics.md](docs/evaluation_metrics.md)):
 
-| Service | Image | Port | Role |
-|---|---|:---:|---|
-| `jupyter` *(dev only)* | `./docker/app/Dockerfile`, target `jupyter` (separate image, not `ragscope:latest`) | 8888 | Interactive notebook environment for exploratory analysis. `jupyterlab`/`matplotlib`/`seaborn`/`ipywidgets` are baked into this image at **build** time via a dedicated Dockerfile stage — not installed at container start — so `docker compose up` never re-downloads them. |
+| Metric | Measures |
+|---|---|
+| Context relevance | The share of the retrieved context that is pertinent to the query |
+| Answer faithfulness | How far the answer's claims are supported by the retrieved context |
+| Answer correctness | Agreement of the answer with the reference answer |
+| Hallucination risk | `1 − (0.6 × faithfulness + 0.4 × context relevance)`, banded LOW / MEDIUM / HIGH |
 
-### Common Commands
-
-```bash
-# Start all services (detached)
-docker compose up -d
-
-# View logs for a specific service
-docker compose logs -f ragscope
-
-# Open a shell in the app container
-docker compose exec ragscope bash
-
-# Run a one-off uv command inside the container
-docker compose exec ragscope uv run python -c "from config.settings import settings; print(settings.ollama_base_url)"
-
-# Run the test suite inside Docker
-docker compose exec ragscope uv run pytest tests/ -v
-
-# Rebuild the app image after code changes (Compose watch handles this in dev)
-docker compose build ragscope
-
-# Hard reset — removes all containers, networks, and volumes
-docker compose down -v --remove-orphans
-```
-
-### Development Mode (Hot Reload)
-
-For active development, use the override file which mounts the source directory as a volume, so code changes are reflected without rebuilding the image:
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.override.yml up
-```
-
-The override also enables Streamlit's `--server.runOnSave` flag, so the dashboard reloads automatically on file save.
-
-### Dockerfile Summary
-
-`docker/app/Dockerfile` (used by both the `ragscope` and dev-only `jupyter` services) is a two-stage build:
-
-```dockerfile
-# Stage 1 — builder: uv-managed dependency install (cached unless pyproject.toml / uv.lock change)
-FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim AS builder
-RUN apt-get install -y build-essential gcc g++ zlib1g-dev   # native deps for some packages
-COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-install-project --no-dev           # deps only, no notebooks extra
-COPY . .
-RUN uv sync --frozen --no-dev                                 # then install the project itself
-
-# Stage 2 — runtime: slim Python image, no uv/build tools carried over
-FROM python:3.12-slim-bookworm AS app
-COPY --from=builder /app /app
-COPY docker/scripts/entrypoint.sh /entrypoint.sh
-ENV PATH="/app/.venv/bin:$PATH"
-EXPOSE 8501
-HEALTHCHECK CMD curl --fail http://localhost:8501/_stcore/health || exit 1
-ENTRYPOINT ["/entrypoint.sh"]   # waits for chromadb + host Ollama, then starts Streamlit
-```
-
-> The `--frozen` flag ensures Docker builds are fully reproducible: the exact versions pinned in `uv.lock` are installed, and the build will fail if the lockfile is out of sync with `pyproject.toml`. The production image deliberately does **not** install the `notebooks` extra (`jupyterlab`/`matplotlib`/`seaborn`/`ipywidgets`) — a separate `builder-notebooks` → `jupyter` stage pair (not shown above) builds those into a distinct image for the dev-only `jupyter` service instead, baked in at build time rather than installed at container start. Both `docker-compose.yml` and `docker-compose.override.yml` pin an explicit `target:` for their respective services, since Docker builds the last stage in a Dockerfile by default when none is given.
-
----
-
-## Evaluation Metrics
-
-RAGScope computes the following metrics per query using the RAGAS framework (Es et al., 2023):
-
-| Metric | Range | Description |
-|---|:---:|---|
-| **Context Relevance** | 0–1 | Proportion of retrieved context that is pertinent to the query. Low scores indicate retrieval noise. |
-| **Answer Faithfulness** | 0–1 | Degree to which every claim in the generated answer is grounded in the retrieved context. Low scores indicate hallucination. |
-| **Answer Correctness** | 0–1 | Semantic alignment of the generated answer with the ground-truth reference answer. |
-| **Hallucination Risk Score** | 0–1 | Composite score derived from faithfulness and context relevance. Higher = greater risk. Computed as `1 - (0.6 × faithfulness + 0.4 × context_relevance)`. |
-
-Telemetry metrics collected alongside evaluation:
-
-| Metric | Unit | Description |
-|---|---|---|
-| **Retrieval Latency** | ms | Time from query submission to final retrieved chunk |
-| **Generation Latency** | ms | Time from context injection to final token |
-| **Evaluation Latency** | ms | Time spent computing RAGAS metrics (0 if evaluation is disabled) — often the *dominant* term, since it requires one or more auxiliary judge-LLM calls |
-| **End-to-End Latency** | ms | Total pipeline wall-clock time — retrieval + generation + evaluation |
-| **Prompt Tokens** | count | Tokens in the full prompt (query + retrieved context) |
-| **Completion Tokens** | count | Tokens in the generated response |
-| **Estimated Cost** | USD | Projected cost based on configurable token rate table |
-
----
-
-## Experimental Design
-
-The core experiment follows a **2 × 2 fully factorial design**:
-
-|  | **Dense Retrieval** | **Hybrid Retrieval** |
-|---|:---:|:---:|
-| **Llama 3 (8B)** | Condition A | Condition B |
-| **Mistral 7B** | Condition C | Condition D |
-
-- **200 queries** per condition (60 BioASQ Phase A + 40 factoid + 100 summary)
-- **800 total query-result records** with full telemetry and RAGAS annotation
-- **Statistical analysis:** Descriptive statistics, Cohen's d effect sizes, Pearson correlations
-- **Auxiliary LLM for RAGAS:** Qwen2.5 (7B) — deliberately a third model, distinct from both generator LLMs under evaluation, and held constant across all four conditions
-
----
+**Experimental design.** A 2 × 2 factorial design crosses the generator (Llama 3 8B or Mistral 7B) with retrieval (dense or hybrid), giving 800 query records. Effects are reported as Cohen's *d* and associations as Pearson correlations.
 
 ## Results
 
-> 🔬 *Results will be populated upon completion of the benchmark evaluation (target: August 2026).*
+Of the 800 records, 797 (99.6%) received complete RAGAS scores; the other three were kept for the latency analysis only.
 
-Preliminary findings and the full analysis report will be available in:
-- `experiments/results/analysis_report.md`
-- `notebooks/03_hallucination_analysis.ipynb`
-- Chapter 4 of the dissertation (submitted September 2026)
+| Research question | Finding |
+|---|---|
+| **RQ1, metric calibration** | The risk score works as a coarse safe/unsafe filter but does not estimate correctness finely. LOW-risk answers had a mean correctness of 0.516, nearly double the MEDIUM (0.270) and HIGH (0.290) bands, but the score did not separate MEDIUM from HIGH. |
+| **RQ2, fault localisation** | Stage-level telemetry exposed the main bottleneck: RAGAS evaluation took **85.7%** of end-to-end latency, against 14.1% for generation and 0.2% for retrieval. It also showed that Llama 3 generated faster than Mistral, although its end-to-end latency was slightly higher. |
+| **RQ3, configuration trade-offs** | Hybrid retrieval gave no meaningful gain over dense: every pooled effect was negligible (context relevance *d* = +0.036, faithfulness *d* = −0.063). Llama 3 was more faithful than Mistral (*d* = +0.190), with lower hallucination risk (*d* = −0.131) and no advantage in correctness (*d* = −0.046). |
 
----
+Cohen's *d* thresholds: |*d*| < 0.20 negligible, 0.20–0.49 small, 0.50–0.79 medium, ≥ 0.80 large.
+
+**Since submission.** These were added after the benchmark, in response to supervisory review, and are not part of the four experimental conditions:
+
+- **Where the time goes.** ChromaDB accounts for under 0.1% of query time; the RAGAS judge and generation account for nearly all of it.
+- **Graph retrieval** (proof of concept). Over a 298-chunk graph, it found starting entities for 74 of the 200 benchmark queries, and graph-only retrieval took a median of 19.9 ms. No quality comparison has been run.
+- **LightRAG.** Its graph modes were about 140 times slower per query than RAGScope's graph retriever, because they call the LLM on every query ([graph/lightrag_results.md](graph/lightrag_results.md)).
+- **CPU-only profile.** With models chosen by measurement, a fully scored query takes about a minute on a CPU ([docs/configuration.md](docs/configuration.md#how-the-cpu-models-were-chosen)).
 
 ## Limitations
 
-The following limitations are acknowledged and discussed in full in the dissertation:
+- **One domain.** The corpus is biomedical (BioASQ), so the findings may not generalise to other domains.
+- **LLM judge.** The metrics come from an LLM judge, which can be biased and inconsistent across runs. The judge is a third model, held constant and kept separate from both generators. The CPU profile's small judges agree less closely with the research judge, so use the research configuration for any results you report.
+- **One machine.** The experiment ran on a single laptop, so latencies should be compared across conditions, not read as production benchmarks.
+- **Scale.** The 5.5-month dissertation window limited the benchmark to 200 queries.
+- **Approximate vector search.** ChromaDB's HNSW index is approximate, and re-inserting its write-ahead log on start-up is multithreaded. Re-running retrieval therefore reproduces the published top-5 passages for 199 or 200 of the 200 queries, depending on the run.
 
-- **Domain specificity:** The evaluation corpus is drawn from general-domain benchmarks (Wikipedia, web documents); findings may not generalise to specialist domains (e.g., clinical, legal).
-- **RAGAS judge bias:** RAGAS metrics are computed using an LLM judge, which may share biases with the evaluated model - particularly when the same model serves both roles. Mitigation: the judge model (Qwen 2.5) is held constant and separated from the evaluated LLM configurations where possible.
-- **Hardware constraints:** Local inference on consumer hardware does not replicate production-scale latency profiles. Reported latency figures should be interpreted comparatively within experimental conditions, not as absolute production benchmarks.
-- **Timeline constraints:** The 5.5-month dissertation window limits the scale of experimentation; a larger query benchmark would strengthen statistical conclusions.
+## Tests
 
----
+```bash
+uv run pytest
+```
 
-## Research Outputs
+The tests replace the models and the vector store with mocks and stubs, so they run in seconds with no Ollama or ChromaDB server.
 
-| Output | Status | Location |
-|---|---|---|
-| MSc Research Proposal | ✅ Complete | Submitted separately — not tracked in this repository |
-| Literature Review | 🔄 In progress | Submitted separately — not tracked in this repository |
-| System Architecture | ✅ Complete | `docs/architecture.md`, `docs/images/ragscope_system_architecture.svg` |
-| Platform Implementation | ✅ Complete | `pipeline/`, `evaluation/`, `dashboard/` |
-| Benchmark Experiment | 🔄 In progress | `experiments/results/` |
-| Dissertation | ⏳ Submission Sep 2026 | — |
+## Documentation
 
----
+| Document | Contents |
+|---|---|
+| [docs/installation.md](docs/installation.md) | Docker and local installation, and the Docker reference |
+| [docs/configuration.md](docs/configuration.md) | Settings, CPU performance, changing models, and how the CPU models were chosen |
+| [docs/usage.md](docs/usage.md) | The dashboard, benchmark runs, and your own documents |
+| [docs/architecture.md](docs/architecture.md) | Modules, data flow, technology stack and repository layout |
+| [docs/datasets.md](docs/datasets.md) | Dataset selection, sampling and provenance |
+| [docs/evaluation_metrics.md](docs/evaluation_metrics.md) | Metric definitions and statistical methods |
+| [docs/knowledge_graph.md](docs/knowledge_graph.md) | Building the knowledge graph and graph retrieval |
+| [docs/lightrag_comparison.md](docs/lightrag_comparison.md) | Running the LightRAG comparison |
+| [graph/lightrag_results.md](graph/lightrag_results.md) | The LightRAG comparison's results |
+| [experiments/cpu_model_selection/](experiments/cpu_model_selection/) | The CPU model selection: scripts and results |
 
 ## Citation
 
-If you use RAGScope in your own research, please cite:
+If you use RAGScope in your research, please cite it as below, or use GitHub's **Cite this repository** button, which reads [`CITATION.cff`](CITATION.cff):
 
 ```bibtex
 @mastersthesis{ragscope2026,
@@ -774,37 +223,10 @@ If you use RAGScope in your own research, please cite:
 }
 ```
 
-### Key References
-
-- Barnett et al. (2024) — Seven failure points in RAG engineering
-- Es et al. (2023) — RAGAS: Automated evaluation of RAG
-- Hevner et al. (2004) — Design Science in information systems research
-- Lewis et al. (2020) — Retrieval-augmented generation for knowledge-intensive NLP
-- Peffers et al. (2007) — Design Science Research Methodology
-
-Full bibliography available in the dissertation.
-
----
-
 ## Licence
 
-This project is licensed under the **MIT Licence**. See [LICENSE](LICENSE) for details.
-
-The dataset used in this research is subject to its own licence:
-- BioASQ (via `rag-datasets/rag-mini-bioasq`): CC BY 2.5
-
----
+The code is released under the [MIT Licence](LICENSE). The BioASQ data, used through `rag-datasets/rag-mini-bioasq`, is licensed under CC BY 2.5.
 
 ## Acknowledgements
 
-This project was developed as part of an MSc Data Science dissertation at **Leeds Beckett University**, School of Built Environment, Engineering and Computing.
-
-Thanks to the open-source communities behind [RAGAS](https://github.com/explodinggradients/ragas), [ChromaDB](https://github.com/chroma-core/chroma), [Ollama](https://github.com/ollama/ollama), [Streamlit](https://github.com/streamlit/streamlit), [uv / Astral](https://github.com/astral-sh/uv), and [Docker](https://github.com/docker), whose tools make research like this tractable.
-
----
-
-<div align="center">
-
-*Built for MSc Data Science · Leeds Beckett University · 2026*
-
-</div>
+This project was developed for an MSc Data Science dissertation at Leeds Beckett University. It builds on the open-source work behind [RAGAS](https://github.com/explodinggradients/ragas), [ChromaDB](https://github.com/chroma-core/chroma), [Ollama](https://github.com/ollama/ollama), [Streamlit](https://github.com/streamlit/streamlit), [docling-graph](https://github.com/docling-project/docling-graph) and [uv](https://github.com/astral-sh/uv).

@@ -293,3 +293,165 @@ class TestVectorStore:
             info = store.collection_info()
             assert info["chunk_count"] == 42_000
             assert info["collection_name"] == "ragscope_corpus"
+
+
+# ── Strategy registry ─────────────────────────────────────────────────────────
+
+
+class TestRetrieverRegistry:
+    """
+    Guards the dispatch path.
+
+    Regression: dispatch in ``RAGPipeline.__init__`` was previously
+    ``if strategy == "dense": ... else: <hybrid>``. Any unrecognised name —
+    including a typo or a not-yet-implemented strategy — silently ran hybrid
+    retrieval while ``build_record`` labelled the telemetry row with the name
+    that was requested. The run completed and produced plausible-looking
+    results, so the corruption was invisible in the output.
+    """
+
+    def test_unknown_strategy_raises(self):
+        from pipeline.retrieval import build_retriever
+
+        with pytest.raises(ValueError, match="Unknown retrieval strategy"):
+            build_retriever("definitely-not-a-strategy")
+
+    def test_error_names_the_valid_strategies(self):
+        from pipeline.retrieval import build_retriever
+
+        with pytest.raises(ValueError, match="dense"):
+            build_retriever("nonsense")
+
+    def test_registry_matches_canonical_strategy_list(self):
+        """The validator and the registry must not drift apart."""
+        from config.settings import RETRIEVAL_STRATEGIES
+        from pipeline.retrieval import RETRIEVERS
+
+        assert set(RETRIEVERS) == set(RETRIEVAL_STRATEGIES)
+
+    def test_strategy_names_are_single_token(self):
+        """``--conditions`` splits on '_' and expects exactly 2 parts, so a
+        strategy name containing an underscore is silently dropped."""
+        from pipeline.retrieval import RETRIEVERS
+
+        for name in RETRIEVERS:
+            assert "_" not in name, f"strategy {name!r} would break condition parsing"
+
+    def test_retrievers_implement_the_base_interface(self):
+        from pipeline.retrieval import BaseRetriever
+        from pipeline.retrieval.dense import DenseRetriever
+        from pipeline.retrieval.hybrid import HybridRetriever
+
+        for cls, expected in ((DenseRetriever, "dense"), (HybridRetriever, "hybrid")):
+            assert issubclass(cls, BaseRetriever)
+            assert cls.__new__(cls).strategy_name == expected
+
+
+# ── Score-scale labelling ─────────────────────────────────────────────────────
+
+
+class TestScoreKindLabelling:
+    """
+    ``RetrievedChunk.score`` carries a different scale per strategy — cosine
+    (~0.80) for dense, Reciprocal Rank Fusion (~0.015) for hybrid and graph.
+    ``score_kind`` is what stops downstream analysis comparing them. These
+    guard the two ways it has already been got wrong.
+    """
+
+    def test_hybrid_reports_rrf_not_the_cosine_default(self):
+        """Regression: _fuse built RetrievedChunk without score_kind, so hybrid
+        emitted RRF values carrying the dataclass default of "cosine"."""
+        import inspect
+
+        from pipeline.retrieval.hybrid import HybridRetriever
+
+        src = inspect.getsource(HybridRetriever._fuse)
+        assert 'score_kind="rrf"' in src, (
+            "HybridRetriever._fuse must set score_kind explicitly, or its RRF "
+            "scores are labelled as cosine similarities"
+        )
+
+    def test_get_chunks_keeps_its_stale_collection_decorator(self):
+        """Regression: inserting get_by_ids above get_chunks double-applied the
+        reconnect decorator to the former and left the latter with none."""
+        import inspect
+
+        from pipeline.vectorstore import VectorStore
+
+        src = inspect.getsource(VectorStore)
+        for name in ("get_by_ids", "get_chunks"):
+            idx = src.index(f"def {name}(")
+            preceding = src[:idx]
+            # the decorator must appear in the lines immediately above the def
+            tail = preceding.rsplit("\n", 3)[-3:]
+            assert any("_reconnect_on_stale_collection" in line for line in tail), (
+                f"VectorStore.{name} lost its @_reconnect_on_stale_collection"
+            )
+        # and get_by_ids must not carry it twice
+        gbi = src.index("def get_by_ids(")
+        head = src[:gbi].rsplit("\n", 4)[-4:]
+        assert sum("_reconnect_on_stale_collection" in l for l in head) == 1, (
+            "get_by_ids is double-decorated"
+        )
+
+
+class TestBM25IndexCache:
+    """The dashboard builds a retriever per query; BM25 must index once."""
+
+    def _write(self, path, rows):
+        import orjson
+
+        path.write_bytes(b"\n".join(orjson.dumps({"id": i, "text": t}) for i, t in rows))
+
+    def test_index_is_built_once_per_corpus_file(self, tmp_path):
+        from pipeline.retrieval import _bm25_index
+
+        corpus = tmp_path / "bm25.jsonl"
+        self._write(corpus, [("a", "aspirin treats headache"), ("b", "ibuprofen")])
+        first = _bm25_index(corpus)
+        assert _bm25_index(corpus) is first
+
+    def test_changed_corpus_file_is_reindexed(self, tmp_path):
+        from pipeline.retrieval import _bm25_index
+
+        corpus = tmp_path / "bm25.jsonl"
+        self._write(corpus, [("a", "aspirin")])
+        first = _bm25_index(corpus)
+        self._write(corpus, [("a", "aspirin"), ("b", "ibuprofen relieves pain")])
+        second = _bm25_index(corpus)
+        assert second is not first
+        assert second[1] == ["a", "b"]
+
+    def test_missing_corpus_explains_how_to_build_it(self, tmp_path):
+        from pipeline.retrieval import _bm25_index
+
+        with pytest.raises(FileNotFoundError, match="BM25 corpus not found"):
+            _bm25_index(tmp_path / "missing.jsonl")
+
+
+class TestCollectionListing:
+    """The Knowledge Base page lists every collection, not just BioASQ."""
+
+    def _store(self, tmp_path, name):
+        from pipeline.vectorstore import VectorStore
+
+        return VectorStore(collection_name=name, mode="embedded", path=tmp_path)
+
+    def test_lists_every_collection_with_counts(self, tmp_path):
+        a = self._store(tmp_path, "alpha")
+        b = self._store(tmp_path, "beta")
+        b._collection.add(ids=["x"], documents=["t"], embeddings=[[0.0, 1.0]],
+                          metadatas=[{"dataset": "documents"}])
+        listed = {c["name"]: c for c in a.list_collections()}
+        assert set(listed) >= {"alpha", "beta"}
+        assert listed["beta"]["count"] == 1 and listed["beta"]["space"] == "cosine"
+
+    def test_metadata_values_counts_each_value(self, tmp_path):
+        s = self._store(tmp_path, "docs")
+        s._collection.add(
+            ids=["1", "2", "3"], documents=["a", "b", "c"],
+            embeddings=[[0.0, 1.0], [1.0, 0.0], [1.0, 1.0]],
+            metadatas=[{"source": "a.pdf"}, {"source": "a.pdf"}, {"source": "b.md"}],
+        )
+        assert s.metadata_values("source") == {"a.pdf": 2, "b.md": 1}
+        assert s.metadata_values("missing") == {}

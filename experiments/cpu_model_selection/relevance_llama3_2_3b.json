@@ -1,0 +1,122 @@
+[
+ {
+  "query_id": "4335",
+  "seconds": 2.3,
+  "context_relevance": 1.0,
+  "reference_7b": 1.0
+ },
+ {
+  "query_id": "4014",
+  "seconds": 28.4,
+  "context_relevance": 1.0,
+  "reference_7b": 0.0
+ },
+ {
+  "query_id": "750",
+  "seconds": 31.6,
+  "context_relevance": 1.0,
+  "reference_7b": 1.0
+ },
+ {
+  "query_id": "942",
+  "seconds": 27.2,
+  "context_relevance": 1.0,
+  "reference_7b": 1.0
+ },
+ {
+  "query_id": "2604",
+  "seconds": 23.3,
+  "context_relevance": 1.0,
+  "reference_7b": 1.0
+ },
+ {
+  "query_id": "135",
+  "seconds": 30.6,
+  "context_relevance": 1.0,
+  "reference_7b": 1.0
+ },
+ {
+  "query_id": "979",
+  "seconds": 33.7,
+  "context_relevance": 0.5,
+  "reference_7b": 1.0
+ },
+ {
+  "query_id": "551",
+  "seconds": 31.9,
+  "context_relevance": 0.5,
+  "reference_7b": 0.25
+ },
+ {
+  "query_id": "3624",
+  "seconds": 25.9,
+  "context_relevance": 0.5,
+  "reference_7b": 0.0
+ },
+ {
+  "query_id": "1322",
+  "seconds": 19.6,
+  "context_relevance": 1.0,
+  "reference_7b": 1.0
+ },
+ {
+  "query_id": "2211",
+  "seconds": 27.6,
+  "context_relevance": 0.5,
+  "reference_7b": 0.5
+ },
+ {
+  "query_id": "1673",
+  "seconds": 35.9,
+  "context_relevance": 1.0,
+  "reference_7b": 1.0
+ },
+ {
+  "query_id": "3886",
+  "seconds": 17.9,
+  "context_relevance": 0.0,
+  "reference_7b": 0.0
+ },
+ {
+  "query_id": "3298",
+  "seconds": 30.9,
+  "context_relevance": 0.5,
+  "reference_7b": 0.0
+ },
+ {
+  "query_id": "4575",
+  "seconds": 28.5,
+  "context_relevance": 1.0,
+  "reference_7b": 1.0
+ },
+ {
+  "query_id": "4175",
+  "seconds": 24.6,
+  "context_relevance": 1.0,
+  "reference_7b": 1.0
+ },
+ {
+  "query_id": "3072",
+  "seconds": 19.7,
+  "context_relevance": 1.0,
+  "reference_7b": 0.75
+ },
+ {
+  "query_id": "4",
+  "seconds": 17.6,
+  "context_relevance": 1.0,
+  "reference_7b": 0.25
+ },
+ {
+  "query_id": "2000",
+  "seconds": 23.5,
+  "context_relevance": 1.0,
+  "reference_7b": null
+ },
+ {
+  "query_id": "716",
+  "seconds": 18.8,
+  "context_relevance": 0.5,
+  "reference_7b": 0.25
+ }
+]

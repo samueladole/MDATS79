@@ -18,12 +18,19 @@ build/
 .env
 .env.*
 !.env.example
+!.env.research.example
 
 # ── Large data and model files ────────────────────────────────────────────────
 data/raw/
 data/chroma_store/
 data/bm25_corpus.jsonl
 data/ingestion_manifest.json
+# Your own documents and their index (pipeline/ingestion.py --corpus documents)
+data/documents/
+data/bm25_documents.jsonl
+data/documents_manifest.json
+# Prebuilt index archive (scripts/package_index.py)
+ragscope-index-*.tar.gz
 
 # ── Telemetry and results (large, runtime-generated) ─────────────────────────
 telemetry/store/
@@ -40,9 +47,6 @@ coverage.xml
 .mypy_cache/
 .ruff_cache/
 
-# ── Jupyter ───────────────────────────────────────────────────────────────────
-.ipynb_checkpoints/
-
 # ── IDE ───────────────────────────────────────────────────────────────────────
 .vscode/
 .idea/
@@ -53,6 +57,5 @@ coverage.xml
 .DS_Store
 Thumbs.db
 
-# ── Docker ───────────────────────────────────────────────────────────────────
-# (Dockerfiles are committed; only runtime artefacts excluded)
-docker-compose.override.yml
+# Graph build artefacts (same class as bm25_corpus.jsonl)
+data/graph/

@@ -38,7 +38,9 @@ import pandas as pd
 import typer
 from loguru import logger
 
-from evaluation.benchmark import load_benchmark, run_benchmark
+from config.hardware import judge_comparability_warning, log_setup_advice
+from config.settings import settings
+from evaluation.benchmark import BENCHMARKS, run_benchmark
 from pipeline.rag import RAGPipeline
 
 app = typer.Typer(add_completion=False)
@@ -57,6 +59,13 @@ ALL_CONDITIONS: list[tuple[str, str]] = [
 
 @app.command()
 def main(
+    benchmark: str = typer.Option(
+        "published",
+        help=(
+            "Question set: published (the dissertation's 200 BioASQ questions) or "
+            "oncology (200 cancer questions, with breast cancer as a subgroup)."
+        ),
+    ),
     dataset: str = typer.Option(
         "all", help="Dataset subset: all | bioasq_phase_a | bioasq_factoid | bioasq_summary"
     ),
@@ -65,23 +74,32 @@ def main(
         help="Conditions to run: 'all' or comma-separated e.g. 'llama3_dense,mistral_hybrid'",
     ),
     llm: str = typer.Option(
-        "", help="LLM for single-condition run: llama3 | mistral (overrides --conditions)"
+        "", help="Ollama model tag for a single-condition run, e.g. llama3 (overrides --conditions)"
     ),
     retrieval: str = typer.Option(
         "", help="Retrieval for single-condition run: dense | hybrid (overrides --conditions)"
     ),
     output: str = typer.Option(
         "",
-        help="Output CSV path. Defaults to experiments/results/benchmark_<timestamp>.csv",
+        help=(
+            "Output CSV path. Defaults to experiments/results/benchmark_<timestamp>.csv. "
+            "Give one for any run you may need to resume: checkpoints are named after it."
+        ),
     ),
     resume: bool = typer.Option(
-        False, "--resume", help="Resume from checkpoint if a previous run was interrupted."
+        False,
+        "--resume",
+        help="Continue an interrupted run with the same --output, keeping its finished queries.",
     ),
     seed: int = typer.Option(42, help="Random seed for query sampling."),
 ) -> None:
     """Run the 2×2 factorial RAG benchmark experiment."""
     logger.remove()
     logger.add(sys.stderr, level="INFO", format="{time:HH:mm:ss} | {level:<8} | {message}")
+
+    log_setup_advice()
+    if warning := judge_comparability_warning(settings):
+        logger.warning(warning)
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -93,7 +111,9 @@ def main(
     else:
         selected_conditions = []
         for token in conditions.split(","):
-            parts = token.strip().split("_")
+            # Split on the LAST underscore: model tags may contain '.', ':' and
+            # '_' (llama3.2:3b), strategy names never do.
+            parts = token.strip().rsplit("_", 1)
             if len(parts) == 2:
                 selected_conditions.append((parts[0], parts[1]))
 
@@ -106,7 +126,10 @@ def main(
     )
 
     # ── Load benchmark queries (once, reused across conditions) ────────────────
-    benchmark_queries = load_benchmark(seed=seed)
+    if benchmark not in BENCHMARKS:
+        logger.error(f"Unknown benchmark '{benchmark}'. Choose from: {', '.join(BENCHMARKS)}.")
+        raise typer.Exit(1)
+    benchmark_queries = BENCHMARKS[benchmark](seed=seed)
 
     # Optionally filter to a single dataset
     if dataset != "all":
@@ -117,12 +140,17 @@ def main(
     timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
     experiment_id = f"exp_{timestamp}"
     all_results: list[dict] = []
+    if not output:
+        output = str(RESULTS_DIR / f"benchmark_{timestamp}.csv")
+    checkpoints: list[Path] = []
 
     for llm_model, ret_strategy in selected_conditions:
         condition_label = f"{llm_model}_{ret_strategy}"
         logger.info(f"─── Condition: {condition_label} ───")
 
-        checkpoint_path = RESULTS_DIR / f"checkpoint_{experiment_id}_{condition_label}.json"
+        # Named after the output, not the start time, so --resume finds it.
+        checkpoint_path = RESULTS_DIR / f"checkpoint_{Path(output).stem}_{condition_label}.json"
+        checkpoints.append(checkpoint_path)
 
         pipeline = RAGPipeline(
             llm_model=llm_model,
@@ -147,18 +175,14 @@ def main(
         all_results.extend(condition_results)
         logger.info(f"Condition {condition_label} complete: {len(condition_results)} records.")
 
-        # Clean up checkpoint on successful completion
-        if checkpoint_path.exists():
-            checkpoint_path.unlink()
-
     # ── Save results ───────────────────────────────────────────────────────────
-    if not output:
-        output = str(RESULTS_DIR / f"benchmark_{timestamp}.csv")
-
     df = pd.DataFrame(all_results)
     df.to_csv(output, index=False)
-
     logger.info(f"Results saved → {output}")
+
+    # Checkpoints go only once the CSV holds every condition's results.
+    for path in checkpoints:
+        path.unlink(missing_ok=True)
     logger.info(
         f"Experiment complete: {len(all_results)} total records "
         f"across {len(selected_conditions)} condition(s)."

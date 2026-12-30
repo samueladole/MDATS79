@@ -6,16 +6,21 @@ Wraps ChromaDB to provide a clean, typed interface for:
     * Performing similarity search (dense retrieval)
     * Inspecting collection statistics (telemetry / dashboard)
 
-ChromaDB is run as a standalone HTTP service (see docker-compose.yml).
-The client connects via the HTTP API so the store persists independently
-of the Python process lifecycle.
+ChromaDB runs in one of two modes, chosen by ``CHROMA_MODE``:
+
+* ``embedded`` — inside this Python process, reading and writing the index
+  under ``CHROMA_PATH``. No database server to install or start.
+* ``http`` — as a separate server (see docker-compose.yml), reached over its
+  HTTP API, so several processes can share one store.
+
+Both use the same collection layout and cosine HNSW index.
 """
 
 from __future__ import annotations
 
 import functools
-import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+from pathlib import Path
 
 import chromadb
 from chromadb.config import Settings as ChromaSettings
@@ -37,19 +42,22 @@ class RetrievedChunk:
     ----------
     chunk_id   : Unique identifier (``{doc_id}::chunk_{index}``).
     text       : Chunk text content.
-    score      : Cosine similarity score in [0, 1]. Higher = more similar.
+    score      : Relevance score, higher = more relevant. **The scale depends
+                 on the retrieval strategy and scores are NOT comparable
+                 across strategies** — dense returns cosine similarity
+                 (typically ~0.75), hybrid returns a Reciprocal Rank Fusion
+                 score (typically ~0.016). Read ``score_kind`` before
+                 comparing or aggregating.
+    score_kind : Which scale ``score`` is on: ``"cosine"``, ``"rrf"`` or
+                 ``"none"`` (a plain browse, where score is fixed at 0.0).
     metadata   : Arbitrary metadata stored alongside the chunk.
-    embedding  : The stored dense vector, if fetched (``None`` otherwise —
-                 most methods don't request it, since it's the most
-                 expensive field to transfer and is only needed for
-                 visualisation, not retrieval or browsing).
     """
 
     chunk_id: str
     text: str
     score: float
     metadata: dict
-    embedding: list[float] | None = field(default=None, repr=False)
+    score_kind: str = "cosine"
 
 
 def _reconnect_on_stale_collection(method):
@@ -93,8 +101,10 @@ class VectorStore:
     Parameters
     ----------
     collection_name : ChromaDB collection name. Defaults to ``settings.chroma_collection``.
-    host            : ChromaDB server host. Defaults to ``settings.chroma_host``.
-    port            : ChromaDB server port. Defaults to ``settings.chroma_port``.
+    host            : ChromaDB server host (http mode). Defaults to ``settings.chroma_host``.
+    port            : ChromaDB server port (http mode). Defaults to ``settings.chroma_port``.
+    mode            : ``"embedded"`` or ``"http"``. Defaults to ``settings.chroma_mode``.
+    path            : Index directory (embedded mode). Defaults to ``settings.chroma_path``.
     """
 
     def __init__(
@@ -102,27 +112,41 @@ class VectorStore:
         collection_name: str | None = None,
         host: str | None = None,
         port: int | None = None,
+        mode: str | None = None,
+        path: str | Path | None = None,
     ) -> None:
         self.collection_name = collection_name or settings.chroma_collection
-        host = host or settings.chroma_host
-        port = port or settings.chroma_port
+        mode = mode or settings.chroma_mode
+        chroma_settings = ChromaSettings(anonymized_telemetry=False)
 
-        logger.info(f"Connecting to ChromaDB at {host}:{port} …")
-        self._client = chromadb.HttpClient(
-            host=host,
-            port=port,
-            settings=ChromaSettings(anonymized_telemetry=False),
-        )
+        if mode == "embedded":
+            path = Path(path or settings.chroma_path)
+            path.mkdir(parents=True, exist_ok=True)
+            logger.info(f"Opening embedded ChromaDB at {path} …")
+            self._client = chromadb.PersistentClient(path=str(path), settings=chroma_settings)
+        else:
+            host = host or settings.chroma_host
+            port = port or settings.chroma_port
+            logger.info(f"Connecting to ChromaDB at {host}:{port} …")
+            self._client = chromadb.HttpClient(host=host, port=port, settings=chroma_settings)
 
         # get_or_create ensures idempotent initialisation across restarts.
         self._collection = self._client.get_or_create_collection(
             name=self.collection_name,
             metadata={"hnsw:space": "cosine"},  # cosine distance for all-MiniLM
         )
+        count = self._collection.count()
         logger.info(
             f"ChromaDB collection '{self.collection_name}' ready. "
-            f"Current count: {self._collection.count():,} chunks."
+            f"Current count: {count:,} chunks."
         )
+        if count == 0:
+            logger.warning(
+                f"Collection '{self.collection_name}' is empty. Retrieval will return "
+                "nothing until it is filled: run `uv run python scripts/fetch_index.py` "
+                "for the prebuilt index, or `uv run python pipeline/ingestion.py` to "
+                "build it from source."
+            )
 
     # ── Ingestion ──────────────────────────────────────────────────────────────
 
@@ -253,6 +277,36 @@ class VectorStore:
         return len(result["ids"])
 
     @_reconnect_on_stale_collection
+    def get_by_ids(self, chunk_ids: list[str]) -> dict[str, RetrievedChunk]:
+        """
+        Fetch specific chunks by id, returning ``{chunk_id: RetrievedChunk}``.
+
+        Needed by any retriever that identifies chunks by some means other than
+        a vector search — the graph retriever reaches chunks through entity
+        provenance, so most of its hits are absent from the dense result set.
+        Without this, such chunks can only be constructed as stubs with empty
+        metadata, which makes ``build_record`` log ``"dataset": ""`` for them
+        and silently empties the per-dataset breakdown in the analysis.
+
+        Missing ids are omitted rather than raising. ``score`` is 0.0 here:
+        this is a hydration lookup, and the caller supplies the ranking.
+        """
+        if not chunk_ids:
+            return {}
+        result = self._collection.get(
+            ids=list(chunk_ids), include=["documents", "metadatas"]
+        )
+        return {
+            cid: RetrievedChunk(
+                chunk_id=cid, text=text or "", score=0.0,
+                metadata=meta or {}, score_kind="none",
+            )
+            for cid, text, meta in zip(
+                result["ids"], result["documents"], result["metadatas"]
+            )
+        }
+
+    @_reconnect_on_stale_collection
     def get_chunks(
         self,
         where: dict | None = None,
@@ -275,65 +329,8 @@ class VectorStore:
             kwargs["where"] = where
         result = self._collection.get(**kwargs)
         return [
-            RetrievedChunk(chunk_id=cid, text=text, score=0.0, metadata=meta or {})
+            RetrievedChunk(chunk_id=cid, text=text, score=0.0, metadata=meta or {}, score_kind="none")
             for cid, text, meta in zip(result["ids"], result["documents"], result["metadatas"])
-        ]
-
-    @_reconnect_on_stale_collection
-    def sample_embeddings(
-        self,
-        where: dict | None = None,
-        sample_size: int = 300,
-        seed: int | None = None,
-    ) -> list[RetrievedChunk]:
-        """
-        Return a random sample of chunks with their embeddings attached —
-        for visualisation (e.g. a 3D projection of the vector space), not
-        retrieval or browsing.
-
-        ChromaDB's ``.get()`` only supports contiguous ``limit``/``offset``
-        windows in storage order, not random sampling, and storage order is
-        not shuffled across datasets — a naive "first N" fetch would be
-        dominated by whichever dataset happened to be ingested first. This
-        method instead fetches matching IDs only (cheap: no documents,
-        metadata, or embeddings transferred), samples from those in Python,
-        and only then fetches the full records for the sampled IDs.
-
-        Parameters
-        ----------
-        where       : Optional ChromaDB metadata filter dict, e.g.
-                      ``{"dataset": "bioasq"}``. ``None`` samples the whole
-                      collection.
-        sample_size : Maximum number of chunks to sample.
-        seed        : Random seed for reproducible sampling. Defaults to
-                      ``settings.experiment_random_seed``.
-
-        Returns
-        -------
-        list[RetrievedChunk]
-            Each with ``.embedding`` populated. Order is randomised, not
-            similarity-ranked, so ``score`` is fixed at 0.0.
-        """
-        id_probe = self._collection.get(where=where or None, include=[])
-        all_ids = id_probe["ids"]
-        if not all_ids:
-            return []
-
-        rng = random.Random(seed if seed is not None else settings.experiment_random_seed)
-        sampled_ids = rng.sample(all_ids, min(sample_size, len(all_ids)))
-
-        result = self._collection.get(ids=sampled_ids, include=["documents", "metadatas", "embeddings"])
-        return [
-            RetrievedChunk(
-                chunk_id=cid,
-                text=text,
-                score=0.0,
-                metadata=meta or {},
-                embedding=list(emb) if emb is not None else None,
-            )
-            for cid, text, meta, emb in zip(
-                result["ids"], result["documents"], result["metadatas"], result["embeddings"]
-            )
         ]
 
     @_reconnect_on_stale_collection
@@ -344,6 +341,30 @@ class VectorStore:
         if embeddings is None or len(embeddings) == 0:
             return None
         return len(embeddings[0])
+
+    @_reconnect_on_stale_collection
+    def metadata_values(self, key: str) -> dict[str, int]:
+        """Count chunks per distinct value of metadata ``key``, most common first.
+
+        Reads metadata only (no documents or embeddings). Used to offer
+        filters such as the source file or dataset on the Knowledge Base page.
+        """
+        metas = self._collection.get(include=["metadatas"])["metadatas"] or []
+        counts: dict[str, int] = {}
+        for m in metas:
+            value = (m or {}).get(key)
+            if value not in (None, ""):
+                counts[str(value)] = counts.get(str(value), 0) + 1
+        return dict(sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])))
+
+    def list_collections(self) -> list[dict]:
+        """Every collection on this ChromaDB instance: name, chunk count, distance."""
+        out = []
+        for col in self._client.list_collections():
+            meta = col.metadata or {}
+            out.append({"name": col.name, "count": col.count(),
+                        "space": meta.get("hnsw:space", "l2")})
+        return sorted(out, key=lambda c: c["name"])
 
     def collection_info(self) -> dict:
         """Return a summary dict for the dashboard and telemetry."""
@@ -373,13 +394,16 @@ class VectorStore:
         logger.info("Collection reset complete.")
 
 
-# ── Module-level singleton ─────────────────────────────────────────────────────
-_store: VectorStore | None = None
+# ── Module-level singletons ────────────────────────────────────────────────────
+_stores: dict[str, VectorStore] = {}
 
 
-def get_vector_store() -> VectorStore:
-    """Return the module-level singleton, initialising it on first call."""
-    global _store
-    if _store is None:
-        _store = VectorStore()
-    return _store
+def get_vector_store(collection_name: str | None = None) -> VectorStore:
+    """Return the shared store for ``collection_name``, opening it on first use.
+
+    Defaults to the BioASQ collection, ``settings.chroma_collection``.
+    """
+    name = collection_name or settings.chroma_collection
+    if name not in _stores:
+        _stores[name] = VectorStore(collection_name=name)
+    return _stores[name]

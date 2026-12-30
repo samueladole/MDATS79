@@ -160,7 +160,7 @@ RAGScope uses **RAGAS ≥ 0.2** via its `EvaluationDataset` API. Each query is w
 
 ### RAGAS Judge Model
 
-The auxiliary LLM used for all RAGAS metric computations is configured by `RAGAS_JUDGE_MODEL` (default: `qwen2.5:7b`).
+The auxiliary LLM used for all RAGAS metric computations is configured by `RAGAS_JUDGE_MODEL`: `qwen2.5:7b` in the research configuration that produced the published results, `qwen2.5:1.5b` in the CPU profile (the built-in default).
 
 **Critical methodological control:** The judge model is held **constant across all four experimental conditions** (Conditions A, B, C, D). This ensures that differences in RAGAS scores between conditions reflect genuine differences in RAG pipeline performance, not differences in judge behaviour.
 
@@ -200,7 +200,7 @@ The following limitations are acknowledged in the dissertation and should be con
 
 **Reference-free vs. reference-based:** Context relevance and faithfulness are reference-free — they do not require ground-truth answers. Answer correctness is reference-based and therefore only meaningful when a high-quality ground truth is available. The quality of ground-truth annotations varies across the three benchmark datasets.
 
-**Computational cost:** RAGAS metric computation adds substantial latency per query — observed in the tens of seconds during development, depending on judge model speed and context length, because each metric requires at least one additional LLM call. This latency is measured separately as `evaluation_ms` (not folded into `generation_ms`, which is generation-only), but it **is** included in `e2e_ms` and often dominates it — evaluation is real pipeline latency from an operational standpoint, even though it's conceptually a distinct concern from generation. See [Latency Metrics](#latency-metrics) for the full breakdown.
+**Computational cost:** RAGAS metric computation adds substantial latency per query — observed in the tens of seconds during development, depending on judge model speed and context length, because the judge makes seven LLM calls per query: two each for context relevance and faithfulness, and three for answer correctness (four in all when there is no reference answer), plus retries when a reply cannot be parsed. This latency is measured separately as `evaluation_ms` (not folded into `generation_ms`, which is generation-only), but it **is** included in `e2e_ms` and often dominates it — evaluation is real pipeline latency from an operational standpoint, even though it's conceptually a distinct concern from generation. See [Latency Metrics](#latency-metrics) for the full breakdown.
 
 ---
 
@@ -619,7 +619,7 @@ Strategy: Hybrid retrieval
   rrf_fusion_ms  :     2.3 ms
   retrieval_ms   :    52.6 ms
   generation_ms  : 4,210.0 ms
-  evaluation_ms  :18,340.0 ms   ← 3 judge-LLM calls (context relevance, faithfulness, correctness)
+  evaluation_ms  :18,340.0 ms   ← 7 judge-LLM calls (2 context relevance, 2 faithfulness, 3 correctness)
   e2e_ms         :22,602.6 ms   ← retrieval + generation + evaluation
   prompt_tokens  :      923
   completion_tokens:     47

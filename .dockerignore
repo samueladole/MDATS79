@@ -41,7 +41,6 @@ ENV/
 
 # ── Docker ────────────────────────────────────────────────────────────────────
 .dockerignore
-docker-compose.override.yml   # Dev-only; not needed in the production image
 
 # ── IDE / editor ─────────────────────────────────────────────────────────────
 .vscode/
@@ -64,6 +63,13 @@ data/raw/
 data/chroma_store/
 data/bm25_corpus.jsonl
 data/ingestion_manifest.json
+data/documents/
+data/bm25_documents.jsonl
+data/documents_manifest.json
+data/graph/lightrag/
+data/graph/extractions/
+data/graph/work/
+ragscope-index-*.tar.gz
 telemetry/store/
 experiments/results/
 .cache/

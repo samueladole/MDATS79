@@ -36,6 +36,7 @@ from rank_bm25 import BM25Okapi
 
 from config.settings import settings
 from pipeline.embeddings import EmbeddingGenerator, get_embedding_generator
+from pipeline.retrieval.base import BaseRetriever
 from pipeline.vectorstore import RetrievedChunk, VectorStore, get_vector_store
 from telemetry.timer import Timer
 
@@ -43,7 +44,7 @@ from telemetry.timer import Timer
 RRF_K = 60
 
 
-class HybridRetriever:
+class HybridRetriever(BaseRetriever):
     """
     Retrieves chunks by fusing BM25 and dense similarity rankings via RRF.
 
@@ -62,6 +63,10 @@ class HybridRetriever:
                           BM25 weight = 1 - dense_weight.
                           Defaults to ``settings.hybrid_dense_weight``.
     """
+
+    @property
+    def strategy_name(self) -> str:
+        return "hybrid"
 
     def __init__(
         self,
@@ -105,13 +110,21 @@ class HybridRetriever:
         corpus_ids   : List of chunk IDs matching the ChromaDB collection.
         corpus_texts : Corresponding text strings.
         """
-        logger.info(f"Building BM25 index over {len(corpus_texts):,} chunks …")
-        with Timer("bm25_index_build") as t:
-            tokenised = [_tokenise(text) for text in corpus_texts]
-            self._bm25 = BM25Okapi(tokenised)
-            self._corpus_ids = corpus_ids
-            self._corpus_texts = corpus_texts
-        logger.info(f"BM25 index built in {t.elapsed_ms:.0f} ms.")
+        self.attach_bm25_index(build_bm25(corpus_texts), corpus_ids, corpus_texts)
+
+    def attach_bm25_index(
+        self,
+        index: BM25Okapi,
+        corpus_ids: list[str],
+        corpus_texts: list[str],
+    ) -> None:
+        """Use an index already built by ``build_bm25``.
+
+        The index is only read at query time, so instances can share one.
+        """
+        self._bm25 = index
+        self._corpus_ids = corpus_ids
+        self._corpus_texts = corpus_texts
 
     # ── Retrieval ──────────────────────────────────────────────────────────────
 
@@ -237,16 +250,29 @@ class HybridRetriever:
         result = []
         for cid in ranked_ids:
             chunk = chunk_store[cid]
-            # Replace score with the RRF score for transparent telemetry
+            # Replace score with the RRF score for transparent telemetry.
+            # score_kind must be set explicitly: the dataclass defaults to
+            # "cosine", so omitting it labels an RRF value (~0.015) as a cosine
+            # similarity (~0.80) and invites a cross-scale comparison.
             result.append(
                 RetrievedChunk(
                     chunk_id=chunk.chunk_id,
                     text=chunk.text,
                     score=round(rrf_scores[cid], 6),
                     metadata=chunk.metadata,
+                    score_kind="rrf",
                 )
             )
         return result
+
+
+def build_bm25(corpus_texts: list[str]) -> BM25Okapi:
+    """Tokenise ``corpus_texts`` and build a BM25 index over them."""
+    logger.info(f"Building BM25 index over {len(corpus_texts):,} chunks …")
+    with Timer("bm25_index_build") as t:
+        index = BM25Okapi([_tokenise(text) for text in corpus_texts])
+    logger.info(f"BM25 index built in {t.elapsed_ms:.0f} ms.")
+    return index
 
 
 def _tokenise(text: str) -> list[str]:

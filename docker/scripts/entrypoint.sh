@@ -9,7 +9,7 @@
 #   3. Start the Streamlit dashboard (or any command passed as arguments).
 #
 # Note: Ollama runs on the HOST, not as a Docker service. Make sure it's
-# running and has a model pulled (`ollama pull llama3`) before `docker compose up`.
+# running and has a model pulled (`ollama pull llama3.2:3b`) before `docker compose up`.
 #
 # Usage (automatic via Docker ENTRYPOINT):
 #   /entrypoint.sh                          → starts Streamlit dashboard
@@ -64,7 +64,7 @@ until [[ $(curl --silent "${OLLAMA_HOST}/api/tags" | python3 -c \
     2>/dev/null) -gt 0 ]]; do
     if (( elapsed >= MAX_WAIT )); then
         error "Timed out waiting for Ollama models."
-        error "Ollama runs on the host — pull a model there first, e.g.: ollama pull llama3"
+        error "Ollama runs on the host — pull a model there first, e.g.: ollama pull llama3.2:3b"
         exit 1
     fi
     warn "  No models found yet on host Ollama (${elapsed}s elapsed)"
